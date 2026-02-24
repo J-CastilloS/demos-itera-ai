@@ -54,6 +54,62 @@ exports.handler = async (event) => {
   const method = event.requestContext.http.method;
 
   try {
+    if (path === '/upload' && method === 'POST') {
+      const body = JSON.parse(event.body);
+      const { videoId, filename, contentType, fileData } = body;
+
+      if (!videoId || !filename || !fileData) {
+        return {
+          statusCode: 400,
+          headers,
+          body: JSON.stringify({ error: 'Missing required fields' })
+        };
+      }
+
+      const s3Key = `videos/${videoId}/${filename}`;
+      
+      // Upload file to S3
+      const buffer = Buffer.from(fileData, 'base64');
+      await s3.send(new PutObjectCommand({
+        Bucket: BUCKET_NAME,
+        Key: s3Key,
+        Body: buffer,
+        ContentType: contentType || 'video/mp4'
+      }));
+
+      // Start Rekognition processing
+      const rekogResponse = await rekognition.send(new StartLabelDetectionCommand({
+        Video: {
+          S3Object: {
+            Bucket: BUCKET_NAME,
+            Name: s3Key
+          }
+        },
+        MinConfidence: 70,
+        Features: ['GENERAL_LABELS']
+      }));
+
+      const metadata = {
+        id: videoId,
+        filename,
+        s3Key,
+        status: 'processing',
+        uploadedAt: new Date().toISOString(),
+        processingStartedAt: new Date().toISOString(),
+        jobId: rekogResponse.JobId,
+        jobStatus: 'IN_PROGRESS',
+        file_size: buffer.length
+      };
+
+      await saveVideoMetadata(videoId, metadata);
+
+      return {
+        statusCode: 200,
+        headers,
+        body: JSON.stringify({ videoId, jobId: rekogResponse.JobId })
+      };
+    }
+
     if (path === '/process' && method === 'POST') {
       const body = JSON.parse(event.body);
       let { videoId, s3Key, filename } = body;
