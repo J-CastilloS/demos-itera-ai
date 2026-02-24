@@ -6,16 +6,11 @@ frontend:
         - npm ci
     build:
       commands:
-        - echo "Build completed"
+        - echo "No build needed for Node.js server"
   artifacts:
-    baseDirectory: /
+    baseDirectory: .
     files:
       - '**/*'
   cache:
     paths:
       - node_modules/**/*
-backend:
-  phases:
-    build:
-      commands:
-        - npm ci

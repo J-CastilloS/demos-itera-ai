@@ -1,0 +1,31 @@
+DEPLOYMENT EN AWS AMPLIFY - INSTRUCCIONES RAPIDAS
+=================================================
+
+1. Ve a: https://console.aws.amazon.com/amplify/
+
+2. Click en "New app" > "Host web app"
+
+3. Conecta GitHub:
+   - Autoriza AWS Amplify
+   - Selecciona el repositorio
+   - Selecciona branch: demo-asistente-capacitacion
+
+4. Configura variables de entorno:
+   AWS_ACCESS_KEY_ID=AKIA6AZBQZVGPPWBMUHK
+   AWS_SECRET_ACCESS_KEY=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
+   AWS_REGION=us-east-1
+   PORT=3000
+   NODE_ENV=production
+
+5. Build settings (ya detecta amplify.yml automáticamente):
+   - Build command: npm ci
+   - Start command: npm start
+   - Node version: 18
+
+6. Click "Save and deploy"
+
+7. Espera 5-10 minutos
+
+8. Tu app estará en: https://[branch].[app-id].amplifyapp.com
+
+LISTO!
