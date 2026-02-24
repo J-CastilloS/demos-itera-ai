@@ -1,4 +1,10 @@
 version: 1
+backend:
+  phases:
+    build:
+      commands:
+        - npm ci
+        - npm run build
 frontend:
   phases:
     preBuild:
@@ -6,7 +12,7 @@ frontend:
         - npm ci
     build:
       commands:
-        - echo "No build needed for Node.js server"
+        - echo "Building Node.js server app"
   artifacts:
     baseDirectory: .
     files:
