@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const LAMBDA_URL = process.env.NEXT_PUBLIC_LAMBDA_URL;
+const LAMBDA_URL = 'https://pfkxom4nffl7m25xdbsfqs6e4i0orqiz.lambda-url.us-east-1.on.aws';
 
 export async function POST(request: NextRequest) {
   try {

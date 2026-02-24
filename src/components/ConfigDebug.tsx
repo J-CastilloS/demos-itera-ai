@@ -3,36 +3,27 @@
 import React, { useState } from 'react';
 import { AlertCircle, CheckCircle, Info } from 'lucide-react';
 
+const LAMBDA_URL = 'https://pfkxom4nffl7m25xdbsfqs6e4i0orqiz.lambda-url.us-east-1.on.aws';
+
 const ConfigDebug: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [testResult, setTestResult] = useState<any>(null);
   const [testing, setTesting] = useState(false);
-
-  const lambdaUrl = process.env.NEXT_PUBLIC_LAMBDA_URL;
-  const hasLambdaUrl = !!lambdaUrl;
 
   const testConnection = async () => {
     setTesting(true);
     setTestResult(null);
 
     try {
-      // Test Lambda directly
-      if (lambdaUrl) {
-        const lambdaResponse = await fetch(`${lambdaUrl}/videos`);
-        const lambdaData = await lambdaResponse.json();
-        
-        setTestResult({
-          success: true,
-          lambdaStatus: lambdaResponse.ok ? 'OK' : 'Error',
-          lambdaVideos: Array.isArray(lambdaData) ? lambdaData.length : 0,
-          lambdaData: lambdaData
-        });
-      } else {
-        setTestResult({
-          success: false,
-          error: 'NEXT_PUBLIC_LAMBDA_URL no está configurada'
-        });
-      }
+      const lambdaResponse = await fetch(`${LAMBDA_URL}/videos`);
+      const lambdaData = await lambdaResponse.json();
+      
+      setTestResult({
+        success: true,
+        lambdaStatus: lambdaResponse.ok ? 'OK' : 'Error',
+        lambdaVideos: Array.isArray(lambdaData) ? lambdaData.length : 0,
+        lambdaData: lambdaData
+      });
     } catch (error: any) {
       setTestResult({
         success: false,
@@ -70,18 +61,10 @@ const ConfigDebug: React.FC = () => {
       <div className="space-y-3">
         {/* Lambda URL Check */}
         <div className="flex items-start space-x-2">
-          {hasLambdaUrl ? (
-            <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
-          ) : (
-            <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
-          )}
+          <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-gray-900">Lambda URL</p>
-            {hasLambdaUrl ? (
-              <p className="text-xs text-gray-600 break-all">{lambdaUrl}</p>
-            ) : (
-              <p className="text-xs text-red-600">No configurada</p>
-            )}
+            <p className="text-xs text-gray-600 break-all">{LAMBDA_URL}</p>
           </div>
         </div>
 
@@ -100,7 +83,7 @@ const ConfigDebug: React.FC = () => {
         <div className="pt-3 border-t border-gray-200">
           <button
             onClick={testConnection}
-            disabled={testing || !hasLambdaUrl}
+            disabled={testing}
             className="w-full px-4 py-2 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed"
           >
             {testing ? 'Probando...' : 'Probar Conexión'}
@@ -136,21 +119,6 @@ const ConfigDebug: React.FC = () => {
                 <p className="text-xs text-red-700 mt-1">{testResult.error}</p>
               </div>
             )}
-          </div>
-        )}
-
-        {/* Instructions */}
-        {!hasLambdaUrl && (
-          <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-            <p className="text-xs text-yellow-900 font-medium mb-1">
-              Configuración requerida:
-            </p>
-            <ol className="text-xs text-yellow-800 space-y-1 list-decimal list-inside">
-              <li>Ve a Amplify Console</li>
-              <li>App settings → Environment variables</li>
-              <li>Agrega NEXT_PUBLIC_LAMBDA_URL</li>
-              <li>Redeploy la aplicación</li>
-            </ol>
           </div>
         )}
       </div>

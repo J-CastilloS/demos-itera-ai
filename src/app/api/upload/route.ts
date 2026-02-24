@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const LAMBDA_URL = process.env.NEXT_PUBLIC_LAMBDA_URL;
+const LAMBDA_URL = 'https://pfkxom4nffl7m25xdbsfqs6e4i0orqiz.lambda-url.us-east-1.on.aws';
 
 export async function POST(request: NextRequest) {
   try {
@@ -9,10 +9,6 @@ export async function POST(request: NextRequest) {
     
     if (!file) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
-    }
-
-    if (!LAMBDA_URL) {
-      return NextResponse.json({ error: 'Lambda URL not configured' }, { status: 500 });
     }
 
     // Convert file to base64 to send to Lambda
