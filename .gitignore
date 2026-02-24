@@ -1,0 +1,39 @@
+# Dependencies
+node_modules
+lambda/node_modules
+
+# Next.js
+.next
+out
+build
+
+# Environment
+.env
+.env.local
+.env.production
+
+# Lambda
+lambda/function.zip
+*.zip
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# Database
+*.db
+*.sqlite
+
+# Testing
+coverage
+.nyc_output
