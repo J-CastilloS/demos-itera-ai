@@ -1,98 +1,140 @@
-# Invoice Processor - Demo Serverless Minimal
+# Invoice Processor - Sistema de Procesamiento Inteligente de Facturas
 
-Demo de procesamiento inteligente de facturas usando AWS Serverless (Lambda + Textract + Bedrock).
+Sistema serverless para procesamiento automático de facturas usando AWS Textract y Bedrock (Claude 3 Haiku).
 
-## Arquitectura MINIMAL
+## Arquitectura
 
-- **Frontend**: React + TypeScript en AWS Amplify (estático)
-- **Backend**: Lambda con Function URL (sin API Gateway, sin DynamoDB, sin S3)
-- **Almacenamiento**: En memoria de Lambda (perfecto para demos)
-- **IA**: AWS Textract + Bedrock (Claude 3 Haiku)
-
-## ✅ Infraestructura Desplegada
-
-La infraestructura ya está desplegada y funcionando:
-
-- **Lambda URL**: https://gulct2sx5sdcwl4kuwxdqbmmem0ewtyg.lambda-url.us-east-1.on.aws
-- **Función**: invoice-processor-function
-- **Rol IAM**: invoice-processor-lambda-role
-- **Tags**: Project=InvoiceProcessor, Creator=JuanMa, Purpose=DemoIteraAIMX
-
-## Próximos Pasos
-
-### 1. Probar la API
-
-```powershell
-curl https://gulct2sx5sdcwl4kuwxdqbmmem0ewtyg.lambda-url.us-east-1.on.aws/health
+```
+Frontend (React + Amplify) → Lambda Function URL → Textract + Bedrock
 ```
 
-### 2. Desplegar Frontend en Amplify
+- **Frontend**: React 18 + TypeScript + Vite + Tailwind CSS
+- **Backend**: Lambda serverless (Node.js 20)
+- **Almacenamiento**: En memoria (sin base de datos)
+- **IA**: AWS Textract (OCR) + Bedrock (Claude 3 Haiku)
 
-#### Opción A - Desde Consola (Recomendado):
+## Infraestructura AWS Desplegada
+
+### Lambda Function
+- **Nombre**: `invoice-processor-function`
+- **ARN**: `arn:aws:lambda:us-east-1:963753594188:function:invoice-processor-function`
+- **URL**: `https://gulct2sx5sdcwl4kuwxdqbmmem0ewtyg.lambda-url.us-east-1.on.aws`
+- **Runtime**: Node.js 20
+- **Memoria**: 512 MB
+- **Timeout**: 60 segundos
+
+### IAM Role
+- **Nombre**: `invoice-processor-lambda-role`
+- **ARN**: `arn:aws:iam::963753594188:role/invoice-processor-lambda-role`
+- **Permisos**:
+  - Lambda Basic Execution
+  - Textract: AnalyzeDocument, DetectDocumentText
+  - Bedrock: InvokeModel (Claude 3 Haiku)
+
+### Tags Aplicados
+- **Project**: InvoiceProcessor
+- **Creator**: JuanMa
+- **Purpose**: DemoIteraAIMX
+
+### Región
+- **AWS Region**: us-east-1 (N. Virginia)
+
+## Desarrollo Local
+
+### Requisitos
+- Node.js 18+
+- npm o yarn
+
+### Instalación
+
+```bash
+cd src/front
+npm install
+```
+
+### Ejecutar en desarrollo
+
+```bash
+npm run dev
+```
+
+Abre http://localhost:5173
+
+### Build para producción
+
+```bash
+npm run build
+```
+
+## Despliegue en AWS Amplify
+
+### Opción 1: Desde Consola (Recomendado)
+
 1. Sube el código a GitHub
-2. Ve a [AWS Amplify Console](https://console.aws.amazon.com/amplify)
-3. Click en "New app" > "Host web app"
+2. Ve a [AWS Amplify Console](https://console.aws.amazon.com/amplify/home?region=us-east-1)
+3. Click "New app" > "Host web app"
 4. Conecta tu repositorio GitHub
 5. Amplify detectará `amplify.yml` automáticamente
-6. Click en "Save and deploy"
+6. Agrega variable de entorno:
+   - Key: `VITE_API_URL`
+   - Value: `https://gulct2sx5sdcwl4kuwxdqbmmem0ewtyg.lambda-url.us-east-1.on.aws`
+7. Click "Save and deploy"
 
-#### Opción B - Desde CLI:
-```powershell
+### Opción 2: Desde CLI
+
+```bash
 npm install -g @aws-amplify/cli
 amplify init
 amplify publish
 ```
 
-## Uso
-
-1. Accede a tu URL de Amplify
-2. Sube una factura (PDF o imagen)
-3. El sistema la procesa automáticamente con Textract + Bedrock
-4. Ve los resultados en el dashboard
-
 ## Funcionalidades
 
-- ✅ Subida drag & drop de facturas
-- ✅ Procesamiento automático con IA
-- ✅ Extracción de datos (proveedor, cliente, items, totales)
-- ✅ Dashboard con estadísticas
-- ✅ Visualizaciones con gráficos
-- ✅ 100% serverless (sin servidores que mantener)
-- ✅ Sin base de datos (datos en memoria)
+- ✅ Upload drag & drop de facturas (PDF, PNG, JPG)
+- ✅ Procesamiento automático con Textract + Bedrock
+- ✅ Extracción de datos:
+  - Información del proveedor y cliente
+  - Número y fechas de factura
+  - Items con cantidades y precios
+  - Totales, impuestos, descuentos
+- ✅ Dashboard con métricas en tiempo real
+- ✅ Estadísticas y gráficos interactivos
+- ✅ Lista de facturas con filtros
 
-## Stack Tecnológico
+## API Endpoints
 
-- React 18 + TypeScript + Vite
-- Tailwind CSS + Chart.js
-- AWS Lambda (Node.js 20)
-- AWS Textract + Bedrock
-- AWS Amplify
+- `GET /health` - Health check
+- `GET /api/invoices` - Listar facturas
+- `GET /api/invoices/:id` - Obtener factura
+- `POST /api/invoices/upload` - Subir factura
+- `DELETE /api/invoices/:id` - Eliminar factura
+- `GET /api/statistics` - Estadísticas
+- `GET /api/dashboard` - Dashboard
 
-## Costos
+## Costos Estimados (Capa Gratuita AWS)
 
-Todo en capa gratuita de AWS:
-- Lambda: 1M requests/mes gratis
-- Textract: 1,000 páginas/mes gratis (3 meses)
-- Bedrock: Pay per use (muy económico con Haiku)
-- Amplify: 1,000 build minutes/mes gratis
+- **Lambda**: 1M requests/mes gratis
+- **Textract**: 1,000 páginas/mes gratis (3 meses)
+- **Bedrock**: ~$0.00025 por request
+- **Amplify**: 1,000 build minutes/mes gratis
 
-## Notas Importantes
+**Costo estimado**: $0-5/mes
 
-- Los datos se almacenan en memoria de Lambda
-- Los datos se pierden al reiniciar la función (perfecto para demos)
-- Para producción, considera agregar DynamoDB o RDS
+## Limpieza de Recursos
 
-## Limpieza
+Para eliminar toda la infraestructura:
 
-Para eliminar todos los recursos:
-
-```powershell
-$env:AWS_ACCESS_KEY_ID='AKIA6AZBQZVGKSQEP6PG'
-$env:AWS_SECRET_ACCESS_KEY='SsGX4iGo6r6n47W1jw6ijXGW9gpYG5KMG6uwLShB'
+```bash
+# Configurar credenciales
+$env:AWS_ACCESS_KEY_ID='YOUR_KEY'
+$env:AWS_SECRET_ACCESS_KEY='YOUR_SECRET'
 $env:AWS_REGION='us-east-1'
 
+# Eliminar Lambda
 aws lambda delete-function-url-config --function-name invoice-processor-function
 aws lambda delete-function --function-name invoice-processor-function
+
+# Eliminar IAM Role
 aws iam detach-role-policy --role-name invoice-processor-lambda-role --policy-arn "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 aws iam delete-role-policy --role-name invoice-processor-lambda-role --policy-name InvoiceProcessorMinimalPolicy
 aws iam delete-role --role-name invoice-processor-lambda-role
@@ -100,6 +142,12 @@ aws iam delete-role --role-name invoice-processor-lambda-role
 
 Y elimina la app de Amplify desde la consola.
 
+## Notas
+
+- Los datos se almacenan en memoria de Lambda (se pierden al reiniciar)
+- Perfecto para demos, no para producción
+- Para producción, considera agregar DynamoDB o RDS
+
 ---
 
-**Demo creada por JuanMa para Itera AI MX**
+**Creado por JuanMa para Itera AI MX**

@@ -12,8 +12,6 @@ const apiClient = axios.create({
   },
 })
 
-console.log('API Base URL:', API_BASE_URL)
-
 // Request interceptor for logging
 apiClient.interceptors.request.use(
   (config) => {
