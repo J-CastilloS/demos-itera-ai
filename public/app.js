@@ -885,14 +885,11 @@ async function handleCVUpload(file, role, cvOptionsContainer) {
                 const data = await response.json();
                 removeTypingIndicator();
                 
-                // Mostrar solo mensaje breve
-                addMessage(`✅ CV analizado y mejorado para ${role}. Descarga el PDF para ver el resultado.`, 'bot');
-                
-                // Guardar CV en variable global para descarga
-                window.lastGeneratedCV = data.cvAnalysis;
+                // Mostrar recomendaciones en el chat
+                addMessageHTML(data.alignment, 'bot');
                 
                 // Botón para descargar CV mejorado
-                addDownloadCVButton(role);
+                addDownloadCVButton(role, data.alignment);
             } catch (pdfError) {
                 console.error('Error procesando PDF:', pdfError);
                 removeTypingIndicator();
@@ -921,7 +918,7 @@ async function generateCVTemplate(role, cvOptionsContainer) {
     showTypingIndicator();
     
     try {
-        const response = await fetch('/api/align-cv', {
+        const response = await fetch(apiUrl('/api/align-cv'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ 
@@ -934,22 +931,20 @@ async function generateCVTemplate(role, cvOptionsContainer) {
         const data = await response.json();
         removeTypingIndicator();
         
-        // Mostrar solo mensaje breve
-        addMessage(`✅ CV generado para ${role}. Descarga el PDF para ver el contenido completo.`, 'bot');
-        
-        // Guardar CV en variable global para descarga
-        window.lastGeneratedCV = data.cvAnalysis;
+        // Mostrar recomendaciones en el chat
+        addMessageHTML(data.alignment, 'bot');
         
         // Botón para descargar CV como PDF
-        addDownloadCVButton(role);
+        addDownloadCVButton(role, data.alignment);
     } catch (error) {
+        console.error('Error:', error);
         removeTypingIndicator();
         addMessage('Error al generar template.', 'bot');
     }
 }
 
 // Agregar botón para descargar CV
-function addDownloadCVButton(role) {
+function addDownloadCVButton(role, cvContent) {
     if (!chatContainer) return;
     
     const buttonDiv = document.createElement('div');
@@ -961,7 +956,7 @@ function addDownloadCVButton(role) {
     button.style.cssText = 'margin: 0; flex: 1;';
     button.innerHTML = `<span class="quick-icon">📥</span><span>Descargar CV (PDF)</span>`;
     button.onclick = () => {
-        downloadCVPDF(role);
+        downloadCVPDF(role, cvContent);
         buttonDiv.remove();
         addActionButtons(role, ['cv']);
     };
@@ -971,12 +966,11 @@ function addDownloadCVButton(role) {
     chatContainer.scrollTop = chatContainer.scrollHeight;
 }
 
-// Descargar trayectoria como PDF (mejorado)
+// Descargar trayectoria como PDF (simplificado)
 async function downloadTrainingPDF(role, buttonContainer) {
     buttonContainer.remove();
     showTypingIndicator();
     
-    // Deshabilitar input siempre
     disableInput();
     
     try {
@@ -989,7 +983,6 @@ async function downloadTrainingPDF(role, buttonContainer) {
         const data = await response.json();
         removeTypingIndicator();
         
-        // Crear PDF mejorado
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF();
         
@@ -999,341 +992,205 @@ async function downloadTrainingPDF(role, buttonContainer) {
         const maxWidth = pageWidth - 2 * margin;
         let yPosition = margin;
         
-        // Header con color
+        // Header
         doc.setFillColor(99, 102, 241);
         doc.rect(0, 0, pageWidth, 40, 'F');
         
-        // Título principal
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(24);
+        doc.setFontSize(22);
+        doc.setTextColor(255, 255, 255);
         doc.text('SKILLPATH AI', margin, 18);
         
         doc.setFontSize(12);
-        doc.setFont('helvetica', 'normal');
-        doc.text(`Trayectoria de Capacitación`, margin, 28);
+        doc.text('Trayectoria de Capacitación', margin, 28);
         
-        doc.setFontSize(16);
-        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(14);
         doc.text(role, margin, 36);
         
         yPosition = 55;
         
-        // Contenido
+        // Content
         doc.setTextColor(0, 0, 0);
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(10);
         
         const lines = data.trajectory.split('\n');
-        let inModule = false;
         
         lines.forEach(line => {
-            if (yPosition > pageHeight - margin - 10) {
+            line = line.trim();
+            if (!line) {
+                yPosition += 3;
+                return;
+            }
+            
+            // Check if need new page
+            if (yPosition > pageHeight - margin - 15) {
                 doc.addPage();
                 yPosition = margin;
             }
             
-            line = line.trim();
-            
-            // Detectar titulos y aplicar formato
-            if (line.includes('===')) {
-                return; // Skip separadores
-            } else if (line.startsWith('TRAYECTORIA DE CAPACITACION:')) {
-                // Titulo principal ya esta en header, skip
-                return;
-            } else if (line.startsWith('Duracion:')) {
-                // Info de duracion
-                doc.setFillColor(240, 240, 255);
-                doc.roundedRect(margin - 5, yPosition - 5, maxWidth + 10, 10, 2, 2, 'F');
+            // Main headers
+            if (line.match(/^(TRAYECTORIA|FASE \d+|CERTIFICACIONES|RECURSOS)/)) {
+                yPosition += 3;
                 doc.setFont('helvetica', 'bold');
-                doc.setFontSize(9);
+                doc.setFontSize(12);
                 doc.setTextColor(99, 102, 241);
                 doc.text(line, margin, yPosition);
                 doc.setTextColor(0, 0, 0);
                 doc.setFont('helvetica', 'normal');
                 doc.setFontSize(10);
-                yPosition += 15;
-            } else if (line.match(/^MODULO \d+:/)) {
-                // Modulo header con estilo
-                if (inModule) yPosition += 5;
-                doc.setFillColor(99, 102, 241);
-                doc.roundedRect(margin - 5, yPosition - 6, maxWidth + 10, 12, 2, 2, 'F');
-                doc.setTextColor(255, 255, 255);
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(12);
-                doc.text(line, margin, yPosition);
-                doc.setTextColor(0, 0, 0);
-                doc.setFont('helvetica', 'normal');
-                doc.setFontSize(10);
-                yPosition += 15;
-                inModule = true;
-            } else if (line.match(/^[A-Z\s&]+$/) && line.length > 3 && line.length < 50) {
-                // Subtitulos (todo mayusculas)
-                yPosition += 3;
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(11);
-                doc.setTextColor(139, 92, 246);
-                doc.text(line, margin, yPosition);
-                doc.setTextColor(0, 0, 0);
-                doc.setFont('helvetica', 'normal');
-                doc.setFontSize(10);
                 yPosition += 8;
-            } else if (line.startsWith('Competencias:')) {
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(10);
-                doc.setTextColor(236, 72, 153);
-                doc.text(line, margin, yPosition);
-                doc.setTextColor(0, 0, 0);
-                doc.setFont('helvetica', 'normal');
-                yPosition += 7;
-            } else if (line.startsWith('•') || line.startsWith('-')) {
-                // Bullet points con color
-                doc.setTextColor(60, 60, 60);
-                doc.setFontSize(9);
-                const bulletText = line.substring(1).trim();
-                const wrapped = doc.splitTextToSize(bulletText, maxWidth - 10);
+            }
+            // Bullet points
+            else if (line.startsWith('-') || line.startsWith('•')) {
+                const text = line.substring(1).trim();
+                const wrapped = doc.splitTextToSize(text, maxWidth - 5);
                 wrapped.forEach((l, idx) => {
-                    if (yPosition > pageHeight - margin - 10) {
+                    if (yPosition > pageHeight - margin - 15) {
                         doc.addPage();
                         yPosition = margin;
                     }
                     if (idx === 0) {
-                        doc.text('-', margin + 2, yPosition);
-                        doc.text(l, margin + 8, yPosition);
+                        doc.text('•', margin, yPosition);
+                        doc.text(l, margin + 5, yPosition);
                     } else {
-                        doc.text(l, margin + 8, yPosition);
+                        doc.text(l, margin + 5, yPosition);
                     }
                     yPosition += 5;
                 });
-                doc.setTextColor(0, 0, 0);
-                doc.setFontSize(10);
-            } else if (line.startsWith('Como aprenderlo:')) {
-                // Recomendaciones con estilo
-                doc.setFillColor(250, 250, 250);
-                const textHeight = 8;
-                doc.roundedRect(margin - 3, yPosition - 4, maxWidth + 6, textHeight, 1, 1, 'F');
-                doc.setFont('helvetica', 'italic');
-                doc.setTextColor(100, 100, 100);
-                doc.setFontSize(8);
-                const wrapped = doc.splitTextToSize(line, maxWidth - 4);
-                wrapped.forEach(l => {
-                    if (yPosition > pageHeight - margin - 10) {
-                        doc.addPage();
-                        yPosition = margin;
-                    }
-                    doc.text(l, margin, yPosition);
-                    yPosition += 4;
-                });
-                doc.setFont('helvetica', 'normal');
-                doc.setTextColor(0, 0, 0);
-                doc.setFontSize(10);
-                yPosition += 3;
-            } else if (line.trim() && line.length > 0) {
-                // Texto normal
-                doc.setFontSize(9);
+            }
+            // Normal text
+            else {
                 const wrapped = doc.splitTextToSize(line, maxWidth);
                 wrapped.forEach(l => {
-                    if (yPosition > pageHeight - margin - 10) {
+                    if (yPosition > pageHeight - margin - 15) {
                         doc.addPage();
                         yPosition = margin;
                     }
                     doc.text(l, margin, yPosition);
                     yPosition += 5;
                 });
-                doc.setFontSize(10);
-            } else {
-                yPosition += 2;
             }
         });
         
-        // Footer en cada pagina
+        // Footer
         const totalPages = doc.internal.getNumberOfPages();
         for (let i = 1; i <= totalPages; i++) {
             doc.setPage(i);
             doc.setFontSize(8);
             doc.setTextColor(150, 150, 150);
-            doc.text(`Pagina ${i} de ${totalPages}`, pageWidth - margin - 20, pageHeight - 10);
-            doc.text('SkillPath AI - Tu plataforma de capacitacion', margin, pageHeight - 10);
+            doc.text(`Página ${i} de ${totalPages}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
         }
         
         doc.save(`SkillPath_AI_${role.replace(/\s+/g, '_')}.pdf`);
-        addMessage('✅ Material descargado como PDF.', 'bot');
+        addMessage('✅ Trayectoria descargada como PDF.', 'bot');
         
-        // Mostrar botones restantes
         addActionButtons(role, ['download']);
     } catch (error) {
+        console.error('Error:', error);
         removeTypingIndicator();
         addMessage('Error al generar PDF.', 'bot');
     }
 }
 
 // Descargar CV como PDF (mejorado con diseño atractivo ATS-friendly)
-function downloadCVPDF(role) {
-    // Usar el CV guardado en lugar del mensaje
-    const cvText = window.lastGeneratedCV || 'CV no disponible';
-    
+function downloadCVPDF(role, cvContent) {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF();
     
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
-    const margin = 15;
+    const margin = 20;
     const maxWidth = pageWidth - 2 * margin;
     let yPosition = margin;
     
-    // Header con color sutil (ATS-friendly)
-    doc.setFillColor(240, 242, 255);
+    // Header
+    doc.setFillColor(99, 102, 241);
     doc.rect(0, 0, pageWidth, 35, 'F');
     
-    // Título principal
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(18);
-    doc.setTextColor(30, 58, 138);
-    doc.text('CURRICULUM VITAE', margin, 15);
+    doc.setFontSize(20);
+    doc.setTextColor(255, 255, 255);
+    doc.text('RECOMENDACIONES DE CV', margin, 18);
     
-    doc.setFontSize(11);
-    doc.setTextColor(100, 116, 139);
-    doc.text(role, margin, 25);
+    doc.setFontSize(12);
+    doc.text(role, margin, 28);
     
-    yPosition = 45;
+    yPosition = 50;
     
-    // Contenido con formato mejorado
+    // Contenido
     doc.setTextColor(0, 0, 0);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(10);
     
-    const lines = cvText.split('\n');
-    let inSection = false;
+    const lines = cvContent.split('\n');
     
     lines.forEach(line => {
-        if (yPosition > pageHeight - margin - 10) {
+        line = line.trim();
+        if (!line) {
+            yPosition += 3;
+            return;
+        }
+        
+        // Check if need new page
+        if (yPosition > pageHeight - margin - 15) {
             doc.addPage();
             yPosition = margin;
         }
         
-        line = line.trim();
-        
-        // Detectar secciones principales
-        if (line.match(/^(PERFIL PROFESIONAL|EXPERIENCIA PROFESIONAL|HABILIDADES|EDUCACION|CERTIFICACIONES|PROYECTOS|LOGROS)/i)) {
-            // Sección principal con fondo
-            yPosition += 5;
-            doc.setFillColor(30, 58, 138);
-            doc.rect(margin - 3, yPosition - 6, maxWidth + 6, 10, 'F');
-            doc.setTextColor(255, 255, 255);
+        // Section headers (all caps or starts with number)
+        if (line.match(/^[A-Z\s]+:$/) || line.match(/^\d+\./)) {
+            yPosition += 3;
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(11);
+            doc.setTextColor(99, 102, 241);
             doc.text(line, margin, yPosition);
             doc.setTextColor(0, 0, 0);
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(10);
-            yPosition += 12;
-            inSection = true;
-        } else if (line.match(/^[A-Z][a-zA-Z\s]+\|/)) {
-            // Título de trabajo/educación (formato: "Cargo | Empresa")
-            yPosition += 3;
-            doc.setFont('helvetica', 'bold');
-            doc.setFontSize(10);
-            doc.setTextColor(30, 58, 138);
+            yPosition += 8;
+        }
+        // Bullet points
+        else if (line.startsWith('-') || line.startsWith('•')) {
+            const text = line.substring(1).trim();
+            const wrapped = doc.splitTextToSize(text, maxWidth - 5);
+            wrapped.forEach((l, idx) => {
+                if (yPosition > pageHeight - margin - 15) {
+                    doc.addPage();
+                    yPosition = margin;
+                }
+                if (idx === 0) {
+                    doc.text('•', margin, yPosition);
+                    doc.text(l, margin + 5, yPosition);
+                } else {
+                    doc.text(l, margin + 5, yPosition);
+                }
+                yPosition += 5;
+            });
+        }
+        // Normal text
+        else {
             const wrapped = doc.splitTextToSize(line, maxWidth);
             wrapped.forEach(l => {
-                if (yPosition > pageHeight - margin - 10) {
+                if (yPosition > pageHeight - margin - 15) {
                     doc.addPage();
                     yPosition = margin;
                 }
                 doc.text(l, margin, yPosition);
                 yPosition += 5;
             });
-            doc.setTextColor(0, 0, 0);
-            doc.setFont('helvetica', 'normal');
-            yPosition += 2;
-        } else if (line.match(/^\d{4}\s*-\s*\d{4}/) || line.match(/^\d{4}\s*-\s*Presente/i)) {
-            // Fechas
-            doc.setFont('helvetica', 'italic');
-            doc.setFontSize(9);
-            doc.setTextColor(100, 116, 139);
-            doc.text(line, margin, yPosition);
-            doc.setTextColor(0, 0, 0);
-            doc.setFont('helvetica', 'normal');
-            doc.setFontSize(10);
-            yPosition += 6;
-        } else if (line.startsWith('•') || line.startsWith('-')) {
-            // Bullets con mejor formato
-            doc.setFontSize(9);
-            doc.setTextColor(60, 60, 60);
-            const bulletText = line.substring(1).trim();
-            const wrapped = doc.splitTextToSize(bulletText, maxWidth - 8);
-            wrapped.forEach((l, idx) => {
-                if (yPosition > pageHeight - margin - 10) {
-                    doc.addPage();
-                    yPosition = margin;
-                }
-                if (idx === 0) {
-                    doc.setTextColor(30, 58, 138);
-                    doc.text('•', margin + 2, yPosition);
-                    doc.setTextColor(60, 60, 60);
-                    doc.text(l, margin + 8, yPosition);
-                } else {
-                    doc.text(l, margin + 8, yPosition);
-                }
-                yPosition += 4.5;
-            });
-            doc.setTextColor(0, 0, 0);
-            doc.setFontSize(10);
-        } else if (line.startsWith('KEYWORDS ATS:') || line.startsWith('Keywords:')) {
-            // Keywords con fondo especial
-            yPosition += 5;
-            doc.setFillColor(254, 249, 195);
-            const keywordsHeight = 8;
-            doc.roundedRect(margin - 3, yPosition - 5, maxWidth + 6, keywordsHeight, 2, 2, 'F');
-            doc.setFont('helvetica', 'bold');
-            doc.setFontSize(9);
-            doc.setTextColor(133, 77, 14);
-            doc.text('KEYWORDS ATS:', margin, yPosition);
-            yPosition += 5;
-            doc.setFont('helvetica', 'normal');
-            doc.setFontSize(8);
-            const keywordsText = line.replace(/^KEYWORDS ATS:/i, '').replace(/^Keywords:/i, '').trim();
-            const wrapped = doc.splitTextToSize(keywordsText, maxWidth - 4);
-            wrapped.forEach(l => {
-                if (yPosition > pageHeight - margin - 10) {
-                    doc.addPage();
-                    yPosition = margin;
-                }
-                doc.text(l, margin, yPosition);
-                yPosition += 4;
-            });
-            doc.setTextColor(0, 0, 0);
-            doc.setFontSize(10);
-            yPosition += 3;
-        } else if (line.trim() && line.length > 0) {
-            // Texto normal
-            doc.setFontSize(9);
-            doc.setTextColor(60, 60, 60);
-            const wrapped = doc.splitTextToSize(line, maxWidth);
-            wrapped.forEach(l => {
-                if (yPosition > pageHeight - margin - 10) {
-                    doc.addPage();
-                    yPosition = margin;
-                }
-                doc.text(l, margin, yPosition);
-                yPosition += 4.5;
-            });
-            doc.setTextColor(0, 0, 0);
-            doc.setFontSize(10);
-        } else {
-            yPosition += 2;
         }
     });
     
-    // Footer en cada página
+    // Footer
     const totalPages = doc.internal.getNumberOfPages();
     for (let i = 1; i <= totalPages; i++) {
         doc.setPage(i);
         doc.setFontSize(8);
         doc.setTextColor(150, 150, 150);
-        doc.text(`Página ${i} de ${totalPages}`, pageWidth - margin - 20, pageHeight - 8);
-        doc.text('Generado por SkillPath AI', margin, pageHeight - 8);
+        doc.text(`Página ${i} de ${totalPages}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
     }
     
-    doc.save(`CV_${role.replace(/\s+/g, '_')}.pdf`);
+    doc.save(`CV_Recomendaciones_${role.replace(/\s+/g, '_')}.pdf`);
     addMessage('✅ CV descargado como PDF.', 'bot');
 }

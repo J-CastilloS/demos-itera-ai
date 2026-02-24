@@ -18,26 +18,7 @@ Asistente inteligente de capacitación técnica que genera trayectorias de apren
 
 ## 🏗️ Arquitectura
 
-```
-┌─────────────────┐
-│  AWS Amplify    │  Frontend (HTML/CSS/JS)
-│  Hosting        │
-└────────┬────────┘
-         │
-         │ HTTPS
-         ▼
-┌─────────────────┐
-│  Lambda         │  Backend API (Node.js 18)
-│  Function URL   │
-└────────┬────────┘
-         │
-         │ AWS SDK
-         ▼
-┌─────────────────┐
-│  Amazon         │  Claude 3.5 Sonnet
-│  Bedrock        │  (Inference Profile)
-└─────────────────┘
-```
+![Arquitectura SkillPath AI](docs/skillpath-ai-architecture.png)
 
 ## �️ Stack Tecnológico
 
