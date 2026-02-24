@@ -1,6 +1,13 @@
 let userId = localStorage.getItem('userId') || Math.random().toString(36).substr(2, 9);
 localStorage.setItem('userId', userId);
 
+// API Helper - usa la URL de Lambda si está configurada, sino usa rutas relativas
+const API_BASE = typeof API_CONFIG !== 'undefined' ? API_CONFIG.baseURL : '';
+
+function apiUrl(path) {
+    return `${API_BASE}${path}`;
+}
+
 // Helper para acceso seguro a elementos DOM
 const DOMHelper = {
     safeGetElement(id) {
@@ -156,7 +163,7 @@ async function submitCustomRole() {
     
     try {
         // Validar que sea un rol técnico válido
-        const response = await fetch('/api/validate-role', {
+        const response = await fetch(apiUrl('/api/validate-role'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ role: customRole })
@@ -457,7 +464,7 @@ async function showProjects(role, buttonContainer) {
     disableInput();
     
     try {
-        const response = await fetch('/api/projects', {
+        const response = await fetch(apiUrl('/api/projects'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ role, userId })
@@ -485,7 +492,7 @@ async function showCompetencyTest(role, buttonContainer) {
     window.currentTestRole = role;
     
     try {
-        const response = await fetch('/api/competency-test', {
+        const response = await fetch(apiUrl('/api/competency-test'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ role, userId })
@@ -535,7 +542,7 @@ async function verifyAnswers() {
     }
     
     try {
-        const response = await fetch('/api/verify-answers', {
+        const response = await fetch(apiUrl('/api/verify-answers'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ answers, role: window.currentTestRole })
@@ -662,7 +669,7 @@ async function submitScenario() {
     }
     
     try {
-        const response = await fetch('/api/evaluate-scenario', {
+        const response = await fetch(apiUrl('/api/evaluate-scenario'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ answer, role: window.currentTestRole, scenario })
@@ -865,7 +872,7 @@ async function handleCVUpload(file, role, cvOptionsContainer) {
                 console.log('CV extraído:', cvText.substring(0, 200));
                 
                 // Enviar el CV real al servidor
-                const response = await fetch('/api/align-cv', {
+                const response = await fetch(apiUrl('/api/align-cv'), {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ 
@@ -973,7 +980,7 @@ async function downloadTrainingPDF(role, buttonContainer) {
     disableInput();
     
     try {
-        const response = await fetch('/api/get-trajectory', {
+        const response = await fetch(apiUrl('/api/get-trajectory'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ role, userId })

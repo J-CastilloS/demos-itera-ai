@@ -32,11 +32,18 @@ async function callClaude(prompt, maxTokens = 4000) {
   }
 }
 
+const trajectories = {
+  'Data Engineer': 'TRAYECTORIA COMPLETA DATA ENGINEER...',
+  'Full Stack Developer': 'TRAYECTORIA COMPLETA FULL STACK...',
+  'Cloud Architect': 'TRAYECTORIA COMPLETA CLOUD ARCHITECT...',
+  'DevOps Engineer': 'TRAYECTORIA COMPLETA DEVOPS...'
+};
+
 exports.handler = async (event) => {
   const headers = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
     'Content-Type': 'application/json'
   };
 
@@ -45,17 +52,78 @@ exports.handler = async (event) => {
   }
 
   try {
-    const body = JSON.parse(event.body);
-    const path = event.path;
+    const body = event.body ? JSON.parse(event.body) : {};
+    const path = event.path || event.rawPath;
 
-    if (path === '/api/get-trajectory') {
-      const { role } = body;
-      // Aquí iría la lógica de trayectorias
-      const trajectory = `Trayectoria para ${role}`;
+    // Ruta: /api/chat
+    if (path === '/api/chat') {
       return {
         statusCode: 200,
         headers,
-        body: JSON.stringify({ trajectory })
+        body: JSON.stringify({ 
+          response: 'Trayectoria generada. Usa los botones para explorar.',
+          userId: body.userId || 'anonymous'
+        })
+      };
+    }
+
+    // Ruta: /api/get-trajectory
+    if (path === '/api/get-trajectory') {
+      const { role } = body;
+      const predefinedRoles = ['Data Engineer', 'Full Stack Developer', 'Cloud Architect', 'DevOps Engineer'];
+      
+      if (predefinedRoles.includes(role)) {
+        return {
+          statusCode: 200,
+          headers,
+          body: JSON.stringify({ trajectory: trajectories[role] || `Trayectoria para ${role}` })
+        };
+      }
+
+      // Rol personalizado - generar con Claude
+      const prompt = `Genera una TRAYECTORIA DE CAPACITACION COMPLETA para ${role}...`;
+      const trajectory = await callClaude(prompt, 3000);
+      
+      return {
+        statusCode: 200,
+        headers,
+        body: JSON.stringify({ trajectory: trajectory || `Trayectoria para ${role}` })
+      };
+    }
+
+    // Ruta: /api/projects
+    if (path === '/api/projects') {
+      const { role } = body;
+      const projects = `PROYECTOS PRACTICOS: ${role.toUpperCase()}\n\nProyecto 1...\nProyecto 2...\nProyecto 3...`;
+      
+      return {
+        statusCode: 200,
+        headers,
+        body: JSON.stringify({ projects })
+      };
+    }
+
+    // Ruta: /api/test
+    if (path === '/api/test') {
+      const { role } = body;
+      const test = `TEST DE COMPETENCIAS: ${role.toUpperCase()}\n\nPregunta 1...\nPregunta 2...`;
+      
+      return {
+        statusCode: 200,
+        headers,
+        body: JSON.stringify({ test })
+      };
+    }
+
+    // Ruta: /api/cv-alignment
+    if (path === '/api/cv-alignment') {
+      const { role, cv } = body;
+      const alignment = `ALINEACION DE CV PARA: ${role}\n\nRecomendaciones...`;
+      
+      return {
+        statusCode: 200,
+        headers,
+        body: JSON.stringify({ alignment })
       };
     }
 
@@ -65,6 +133,7 @@ exports.handler = async (event) => {
       body: JSON.stringify({ error: 'Not found' })
     };
   } catch (error) {
+    console.error('Error:', error);
     return {
       statusCode: 500,
       headers,
