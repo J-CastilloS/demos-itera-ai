@@ -5,15 +5,21 @@ import { useDropzone } from 'react-dropzone';
 import { Upload, AlertCircle, CheckCircle, X } from 'lucide-react';
 import { VideoUploadProps } from '@/types';
 
+interface UploadStatus {
+  file: File;
+  progress: number;
+  status: 'uploading' | 'success' | 'error';
+  message?: string;
+  videoId?: string;
+}
+
 const VideoUpload: React.FC<VideoUploadProps> = ({
   onUploadComplete,
   onUploadProgress,
   onUploadError,
 }) => {
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploads, setUploads] = useState<Map<string, UploadStatus>>(new Map());
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
 
   const validateFile = (file: File): string | null => {
     const allowedTypes = ['video/mp4', 'video/avi', 'video/mov', 'video/quicktime', 'video/x-msvideo'];
@@ -35,10 +41,13 @@ const VideoUpload: React.FC<VideoUploadProps> = ({
   };
 
   const uploadFile = async (file: File) => {
-    setIsUploading(true);
-    setError(null);
-    setSuccess(null);
-    setUploadProgress(0);
+    const fileId = `${file.name}-${Date.now()}`;
+    
+    setUploads(prev => new Map(prev).set(fileId, {
+      file,
+      progress: 0,
+      status: 'uploading'
+    }));
 
     try {
       const formData = new FormData();
@@ -50,7 +59,14 @@ const VideoUpload: React.FC<VideoUploadProps> = ({
       xhr.upload.addEventListener('progress', (event) => {
         if (event.lengthComputable) {
           const progress = Math.round((event.loaded / event.total) * 100);
-          setUploadProgress(progress);
+          setUploads(prev => {
+            const updated = new Map(prev);
+            const current = updated.get(fileId);
+            if (current) {
+              updated.set(fileId, { ...current, progress });
+            }
+            return updated;
+          });
           onUploadProgress(progress);
         }
       });
@@ -59,23 +75,58 @@ const VideoUpload: React.FC<VideoUploadProps> = ({
       xhr.addEventListener('load', () => {
         if (xhr.status === 200) {
           const response = JSON.parse(xhr.responseText);
-          setSuccess(`Video "${file.name}" uploaded successfully!`);
+          setUploads(prev => {
+            const updated = new Map(prev);
+            updated.set(fileId, {
+              file,
+              progress: 100,
+              status: 'success',
+              message: 'Subido exitosamente',
+              videoId: response.videoId
+            });
+            return updated;
+          });
           onUploadComplete(response.videoId);
+          
+          // Remove from list after 3 seconds
+          setTimeout(() => {
+            setUploads(prev => {
+              const updated = new Map(prev);
+              updated.delete(fileId);
+              return updated;
+            });
+          }, 3000);
         } else {
           const errorResponse = JSON.parse(xhr.responseText);
           const errorMessage = errorResponse.error || errorResponse.detail || 'Upload failed';
-          setError(errorMessage);
+          setUploads(prev => {
+            const updated = new Map(prev);
+            updated.set(fileId, {
+              file,
+              progress: 0,
+              status: 'error',
+              message: errorMessage
+            });
+            return updated;
+          });
           onUploadError?.(errorMessage);
         }
-        setIsUploading(false);
       });
 
       // Handle errors
       xhr.addEventListener('error', () => {
         const errorMessage = 'Network error occurred during upload';
-        setError(errorMessage);
+        setUploads(prev => {
+          const updated = new Map(prev);
+          updated.set(fileId, {
+            file,
+            progress: 0,
+            status: 'error',
+            message: errorMessage
+          });
+          return updated;
+        });
         onUploadError?.(errorMessage);
-        setIsUploading(false);
       });
 
       // Send request
@@ -84,25 +135,37 @@ const VideoUpload: React.FC<VideoUploadProps> = ({
 
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Upload failed';
-      setError(errorMessage);
+      setUploads(prev => {
+        const updated = new Map(prev);
+        updated.set(fileId, {
+          file,
+          progress: 0,
+          status: 'error',
+          message: errorMessage
+        });
+        return updated;
+      });
       onUploadError?.(errorMessage);
-      setIsUploading(false);
     }
   };
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
     if (acceptedFiles.length === 0) return;
 
-    const file = acceptedFiles[0];
-    const validationError = validateFile(file);
+    setError(null);
 
-    if (validationError) {
-      setError(validationError);
-      onUploadError?.(validationError);
-      return;
+    // Upload all files simultaneously
+    for (const file of acceptedFiles) {
+      const validationError = validateFile(file);
+
+      if (validationError) {
+        setError(validationError);
+        onUploadError?.(validationError);
+        continue;
+      }
+
+      uploadFile(file);
     }
-
-    await uploadFile(file);
   }, [onUploadComplete, onUploadProgress, onUploadError]);
 
   const { getRootProps, getInputProps, isDragActive, isDragReject } = useDropzone({
@@ -114,14 +177,15 @@ const VideoUpload: React.FC<VideoUploadProps> = ({
       'video/quicktime': ['.mov'],
       'video/x-msvideo': ['.avi'],
     },
-    maxFiles: 1,
-    disabled: isUploading,
+    multiple: true,
   });
 
   const clearMessages = () => {
     setError(null);
-    setSuccess(null);
   };
+
+  const isUploading = Array.from(uploads.values()).some(u => u.status === 'uploading');
+  const uploadArray = Array.from(uploads.values());
 
   return (
     <div className="w-full max-w-2xl mx-auto">
@@ -145,61 +209,73 @@ const VideoUpload: React.FC<VideoUploadProps> = ({
           
           <div>
             <p className="text-lg font-medium text-gray-900">
-              {isDragActive ? 'Drop your video here' : 'Upload a video for analysis'}
+              {isDragActive ? 'Drop your videos here' : 'Upload videos for analysis'}
             </p>
             <p className="text-sm text-gray-500 mt-1">
-              Drag and drop or click to select • MP4, AVI, MOV • Max 100MB
+              Drag and drop or click to select • Multiple files supported • MP4, AVI, MOV • Max 100MB each
             </p>
           </div>
-
-          {isUploading && (
-            <div className="space-y-2">
-              <div className="w-full bg-gray-200 rounded-full h-2">
-                <div
-                  className="bg-primary-600 h-2 rounded-full transition-all duration-300"
-                  style={{ width: `${uploadProgress}%` }}
-                />
-              </div>
-              <p className="text-sm text-gray-600">
-                Uploading... {uploadProgress}%
-              </p>
-            </div>
-          )}
         </div>
       </div>
 
-      {/* Messages */}
-      {(error || success) && (
-        <div className="mt-4">
-          {error && (
-            <div className="flex items-center justify-between p-4 bg-red-50 border border-red-200 rounded-lg">
-              <div className="flex items-center space-x-2">
-                <AlertCircle className="w-5 h-5 text-red-500" />
-                <p className="text-sm text-red-700">{error}</p>
+      {/* Upload Progress */}
+      {uploadArray.length > 0 && (
+        <div className="mt-4 space-y-2">
+          {uploadArray.map((upload, index) => (
+            <div 
+              key={index}
+              className={`p-3 rounded-lg border ${
+                upload.status === 'uploading' ? 'bg-blue-50 border-blue-200' :
+                upload.status === 'success' ? 'bg-green-50 border-green-200' :
+                'bg-red-50 border-red-200'
+              }`}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center space-x-2 flex-1 min-w-0">
+                  {upload.status === 'uploading' && <Upload className="w-4 h-4 text-blue-500 animate-pulse flex-shrink-0" />}
+                  {upload.status === 'success' && <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />}
+                  {upload.status === 'error' && <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0" />}
+                  <p className="text-sm font-medium truncate">
+                    {upload.file.name}
+                  </p>
+                </div>
+                <span className="text-xs text-gray-500 ml-2">
+                  {upload.status === 'uploading' && `${upload.progress}%`}
+                  {upload.status === 'success' && 'Completado'}
+                  {upload.status === 'error' && 'Error'}
+                </span>
               </div>
-              <button
-                onClick={clearMessages}
-                className="text-red-500 hover:text-red-700"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              {upload.status === 'uploading' && (
+                <div className="w-full bg-gray-200 rounded-full h-1.5">
+                  <div
+                    className="bg-blue-600 h-1.5 rounded-full transition-all duration-300"
+                    style={{ width: `${upload.progress}%` }}
+                  />
+                </div>
+              )}
+              {upload.message && (
+                <p className="text-xs mt-1 text-gray-600">{upload.message}</p>
+              )}
             </div>
-          )}
+          ))}
+        </div>
+      )}
 
-          {success && (
-            <div className="flex items-center justify-between p-4 bg-green-50 border border-green-200 rounded-lg">
-              <div className="flex items-center space-x-2">
-                <CheckCircle className="w-5 h-5 text-green-500" />
-                <p className="text-sm text-green-700">{success}</p>
-              </div>
-              <button
-                onClick={clearMessages}
-                className="text-green-500 hover:text-green-700"
-              >
-                <X className="w-4 h-4" />
-              </button>
+      {/* Error Messages */}
+      {error && (
+        <div className="mt-4">
+          <div className="flex items-center justify-between p-4 bg-red-50 border border-red-200 rounded-lg">
+            <div className="flex items-center space-x-2">
+              <AlertCircle className="w-5 h-5 text-red-500" />
+              <p className="text-sm text-red-700">{error}</p>
             </div>
-          )}
+            <button
+              onClick={clearMessages}
+              className="text-red-500 hover:text-red-700"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
 

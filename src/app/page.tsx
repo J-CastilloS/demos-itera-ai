@@ -5,6 +5,7 @@ import VideoUpload from '@/components/VideoUpload';
 import VideoList from '@/components/VideoList';
 import ProcessingStatus from '@/components/ProcessingStatus';
 import ErrorBoundary from '@/components/ErrorBoundary';
+import ConfigDebug from '@/components/ConfigDebug';
 import { ToastContainer, useToast } from '@/components/Toast';
 
 export default function HomePage() {
@@ -14,7 +15,7 @@ export default function HomePage() {
 
   const handleUploadComplete = (videoId: string) => {
     setRefreshList(prev => prev + 1);
-    window.location.href = `/video/${videoId}`;
+    success('Video Subido', 'El video se subió correctamente y está siendo procesado.');
   };
 
   const handleUploadProgress = (progress: number) => {
@@ -121,6 +122,7 @@ export default function HomePage() {
         </div>
         
         <ToastContainer toasts={toasts} onClose={removeToast} />
+        <ConfigDebug />
       </div>
     </ErrorBoundary>
   );
