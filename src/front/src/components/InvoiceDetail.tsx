@@ -10,6 +10,8 @@ const InvoiceDetail: React.FC = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showPreview, setShowPreview] = useState(true)
+  const [previewData, setPreviewData] = useState<string | null>(null)
+  const [loadingPreview, setLoadingPreview] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteConfirm, setDeleteConfirm] = useState(false)
 
@@ -45,10 +47,28 @@ const InvoiceDetail: React.FC = () => {
       setError(null)
       const invoiceData = await ApiService.getInvoice(invoiceId)
       setInvoice(invoiceData)
+      
+      // Load preview for completed or error status
+      if (invoiceData.status === 'completed' || invoiceData.status === 'error') {
+        loadPreview(invoiceId)
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al cargar los detalles de la factura')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const loadPreview = async (invoiceId: string) => {
+    try {
+      setLoadingPreview(true)
+      const preview = await ApiService.getInvoicePreview(invoiceId)
+      setPreviewData(preview)
+    } catch (err) {
+      console.error('Error loading preview:', err)
+      // Don't show error, just don't display preview
+    } finally {
+      setLoadingPreview(false)
     }
   }
 
@@ -257,8 +277,6 @@ const InvoiceDetail: React.FC = () => {
     )
   }
 
-  const previewUrl = `/api/invoices/${invoice.id}/preview`
-
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -274,12 +292,14 @@ const InvoiceDetail: React.FC = () => {
           <span className={getStatusBadge(invoice.status)}>
             {getStatusLabel(invoice.status)}
           </span>
-          <button
-            onClick={() => setShowPreview(!showPreview)}
-            className="btn-secondary"
-          >
-            {showPreview ? 'Ocultar Preview' : 'Ver Documento'}
-          </button>
+          {previewData && (
+            <button
+              onClick={() => setShowPreview(!showPreview)}
+              className="btn-secondary"
+            >
+              {showPreview ? 'Ocultar Preview' : 'Ver Documento'}
+            </button>
+          )}
           
           {/* Delete button */}
           {deleteConfirm ? (
@@ -318,26 +338,32 @@ const InvoiceDetail: React.FC = () => {
       </div>
 
       {/* Document Preview */}
-      {showPreview && (
+      {showPreview && previewData && (
         <div className="card">
           <h3 className="text-lg font-medium text-gray-900 mb-4">Vista Previa del Documento</h3>
-          <div className="border rounded-lg overflow-auto bg-gray-100" style={{ maxHeight: '800px' }}>
-            {invoice.filename.toLowerCase().endsWith('.pdf') ? (
-              <iframe
-                src={previewUrl}
-                title="Vista previa de la factura"
-                className="w-full"
-                style={{ minHeight: '800px', border: 'none' }}
-              />
-            ) : (
-              <img
-                src={previewUrl}
-                alt="Vista previa de la factura"
-                className="w-full h-auto"
-                style={{ maxWidth: '100%', height: 'auto' }}
-              />
-            )}
-          </div>
+          {loadingPreview ? (
+            <div className="flex justify-center items-center h-64">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+            </div>
+          ) : (
+            <div className="border rounded-lg overflow-auto bg-gray-100" style={{ maxHeight: '800px' }}>
+              {invoice.filename.toLowerCase().endsWith('.pdf') ? (
+                <iframe
+                  src={previewData}
+                  title="Vista previa de la factura"
+                  className="w-full"
+                  style={{ minHeight: '800px', border: 'none' }}
+                />
+              ) : (
+                <img
+                  src={previewData}
+                  alt="Vista previa de la factura"
+                  className="w-full h-auto"
+                  style={{ maxWidth: '100%', height: 'auto' }}
+                />
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -382,8 +408,60 @@ const InvoiceDetail: React.FC = () => {
         </div>
       )}
 
-      {/* Invoice Data */}
-      {invoice.processedData && (
+      {/* Error Status - Simplified Processing Summary */}
+      {invoice.status === 'error' && (
+        <div className="card bg-gradient-to-r from-red-50 to-orange-50">
+          <h3 className="text-lg font-medium text-gray-900 mb-4">Resumen del Procesamiento</h3>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div>
+              <dt className="text-sm font-medium text-gray-500">Método de Extracción</dt>
+              <dd className="text-lg font-semibold text-gray-900">
+                Textract
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm font-medium text-gray-500">Nivel de Confianza</dt>
+              <dd className="text-lg font-semibold text-red-600">
+                No disponible
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm font-medium text-gray-500">Fecha de Procesamiento</dt>
+              <dd className="text-lg font-semibold text-gray-900">
+                No disponible
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm font-medium text-gray-500">Monto Total</dt>
+              <dd className="text-lg font-semibold text-gray-500">
+                0,00 US$
+              </dd>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* AI Summary for errors */}
+      {invoice.status === 'error' && (
+        <div className="card bg-gradient-to-r from-red-50 to-orange-50 border-l-4 border-red-400">
+          <div className="flex items-start gap-3">
+            <div className="flex-shrink-0">
+              <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+            </div>
+            <div>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">Análisis de IA</h3>
+              <p className="text-gray-700 leading-relaxed">
+                Se procesó un documento de factura por un monto total de 0,00 US$. Nota: no se logró identificar claramente al proveedor ni al cliente en este documento.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Invoice Data - Only show if status is completed */}
+      {invoice.processedData && invoice.status === 'completed' && (
         <>
           {/* Processing Summary Card */}
           <div className="card bg-gradient-to-r from-blue-50 to-indigo-50">
@@ -589,16 +667,44 @@ const InvoiceDetail: React.FC = () => {
                       </tr>
                     ))}
                   </tbody>
-                  <tfoot className="bg-gray-100">
-                    <tr>
-                      <td colSpan={4} className="px-6 py-3 text-right text-sm font-bold text-gray-900">
-                        Total de Líneas:
+                  <tfoot className="bg-gray-50">
+                    <tr className="border-t-2 border-gray-300">
+                      <td colSpan={4} className="px-6 py-3 text-right text-sm font-semibold text-gray-700">
+                        Subtotal (Items):
                       </td>
-                      <td className="px-6 py-3 text-right text-sm font-bold text-green-600">
+                      <td className="px-6 py-3 text-right text-sm font-semibold text-gray-900">
                         {formatCurrency(
                           invoice.processedData.lineItems.reduce((sum, item) => sum + (item.totalPrice || 0), 0),
                           invoice.processedData.currency
                         )}
+                      </td>
+                    </tr>
+                    {invoice.processedData.taxAmount > 0 && (
+                      <tr>
+                        <td colSpan={4} className="px-6 py-2 text-right text-sm text-gray-600">
+                          Impuestos:
+                        </td>
+                        <td className="px-6 py-2 text-right text-sm text-gray-900">
+                          {formatCurrency(invoice.processedData.taxAmount, invoice.processedData.currency)}
+                        </td>
+                      </tr>
+                    )}
+                    {invoice.processedData.discountAmount > 0 && (
+                      <tr>
+                        <td colSpan={4} className="px-6 py-2 text-right text-sm text-gray-600">
+                          Descuento:
+                        </td>
+                        <td className="px-6 py-2 text-right text-sm text-red-600">
+                          -{formatCurrency(invoice.processedData.discountAmount, invoice.processedData.currency)}
+                        </td>
+                      </tr>
+                    )}
+                    <tr className="border-t-2 border-gray-300">
+                      <td colSpan={4} className="px-6 py-3 text-right text-base font-bold text-gray-900">
+                        Total General:
+                      </td>
+                      <td className="px-6 py-3 text-right text-lg font-bold text-green-600">
+                        {formatCurrency(invoice.processedData.totalAmount, invoice.processedData.currency)}
                       </td>
                     </tr>
                   </tfoot>

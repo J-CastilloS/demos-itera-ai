@@ -22,19 +22,58 @@ Frontend (React + Amplify) → Lambda Function URL → Textract + Bedrock
 - **Runtime**: Node.js 20
 - **Memoria**: 512 MB
 - **Timeout**: 60 segundos
+- **Tags**:
+  - Project: InvoiceProcessor
+  - Creator: JuanMa
+  - Purpose: Demo hecha por JuanMa para la site MX de IA
+
+### DynamoDB Table
+- **Nombre**: `invoice-processor-table`
+- **ARN**: `arn:aws:dynamodb:us-east-1:963753594188:table/invoice-processor-table`
+- **Billing Mode**: PAY_PER_REQUEST (On-Demand)
+- **Key Schema**: id (String, HASH)
+- **Tags**:
+  - Project: InvoiceProcessor
+  - Creator: JuanMa
+  - Purpose: Demo hecha por JuanMa para la site MX de IA
+
+### S3 Bucket
+- **Nombre**: `invoice-processor-files-963753594188`
+- **ARN**: `arn:aws:s3:::invoice-processor-files-963753594188`
+- **Región**: us-east-1
+- **Uso**: Almacenamiento de archivos PDF/imágenes de facturas
+- **Tags**:
+  - Project: InvoiceProcessor
+  - Creator: JuanMa
+  - Purpose: Demo hecha por JuanMa para la site MX de IA
 
 ### IAM Role
 - **Nombre**: `invoice-processor-lambda-role`
 - **ARN**: `arn:aws:iam::963753594188:role/invoice-processor-lambda-role`
 - **Permisos**:
-  - Lambda Basic Execution
+  - Lambda Basic Execution (CloudWatch Logs)
   - Textract: AnalyzeDocument, DetectDocumentText
-  - Bedrock: InvokeModel (Claude 3 Haiku)
+  - Bedrock: InvokeModel (Claude 3 Sonnet)
+  - DynamoDB: PutItem, GetItem, Scan, DeleteItem
+  - S3: PutObject, GetObject, DeleteObject
+- **Tags**:
+  - Project: InvoiceProcessor
+  - Creator: JuanMa
+  - Purpose: Demo hecha por JuanMa para la site MX de IA
 
-### Tags Aplicados
-- **Project**: InvoiceProcessor
-- **Creator**: JuanMa
-- **Purpose**: DemoIteraAIMX
+### AWS Amplify App
+- **Nombre**: `invoice-processor-frontend`
+- **URL**: (Configurar después del despliegue)
+- **Framework**: React 18 + TypeScript + Vite
+- **Tags**:
+  - Project: InvoiceProcessor
+  - Creator: JuanMa
+  - Purpose: Demo hecha por JuanMa para la site MX de IA
+
+### Servicios de IA Utilizados
+- **AWS Textract**: Extracción de texto OCR de documentos
+- **AWS Bedrock**: Claude 3 Sonnet para análisis inteligente de facturas
+  - Model ID: `anthropic.claude-3-sonnet-20240229-v1:0`
 
 ### Región
 - **AWS Region**: us-east-1 (N. Virginia)

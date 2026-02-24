@@ -175,21 +175,50 @@ export class ApiService {
 
   static async uploadMultipleInvoices(files: File[]): Promise<{ success: InvoiceDocument[]; failed: { file: string; error: string }[] }> {
     try {
-      const formData = new FormData()
-      files.forEach(file => {
-        formData.append('invoices', file)
+      // Convert files to base64
+      const filesData = await Promise.all(
+        files.map(async (file) => {
+          const fileData = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader()
+            reader.onload = () => resolve(reader.result as string)
+            reader.onerror = reject
+            reader.readAsDataURL(file)
+          })
+          return { name: file.name, data: fileData }
+        })
+      )
+
+      const response = await apiClient.post('/api/invoices/upload-multiple', {
+        files: filesData
+      }, {
+        timeout: 120000,
       })
 
-      const response = await apiClient.post('/api/invoices/upload-multiple', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-        timeout: 120000, // Extended timeout for multiple files
-      })
+      if (response.data.success && response.data.data) {
+        return {
+          success: response.data.data.success.map((inv: any) => this.transformInvoice(inv)),
+          failed: response.data.data.failed || []
+        }
+      }
 
-      return response.data.data || response.data
+      return response.data.data || { success: [], failed: [] }
     } catch (error) {
       console.error('Failed to upload invoices:', error)
+      throw error
+    }
+  }
+
+  static async getInvoicePreview(id: string): Promise<string> {
+    try {
+      const response = await apiClient.get(`/api/invoices/${id}/preview`)
+      
+      if (response.data.success && response.data.data) {
+        return response.data.data
+      }
+      
+      throw new Error('Preview not available')
+    } catch (error) {
+      console.error(`Failed to fetch invoice preview ${id}:`, error)
       throw error
     }
   }

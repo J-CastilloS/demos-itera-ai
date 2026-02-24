@@ -13,6 +13,28 @@ Parameters:
     Default: Demo hecha por JuanMa para la site MX de IA
 
 Resources:
+  InvoiceFilesBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub '${AWS::StackName}-files-${AWS::AccountId}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: DeleteOldFiles
+            Status: Enabled
+            ExpirationInDays: 90
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Creator
+          Value: !Ref CreatorTag
+        - Key: Purpose
+          Value: !Ref PurposeTag
+
   InvoiceTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -58,6 +80,12 @@ Resources:
                 Resource: !GetAtt InvoiceTable.Arn
               - Effect: Allow
                 Action:
+                  - s3:PutObject
+                  - s3:GetObject
+                  - s3:DeleteObject
+                Resource: !Sub '${InvoiceFilesBucket.Arn}/*'
+              - Effect: Allow
+                Action:
                   - textract:AnalyzeDocument
                   - textract:DetectDocumentText
                 Resource: '*'
@@ -91,6 +119,7 @@ Resources:
       Environment:
         Variables:
           TABLE_NAME: !Ref InvoiceTable
+          BUCKET_NAME: !Ref InvoiceFilesBucket
       Timeout: 60
       MemorySize: 512
       Tags:
@@ -132,6 +161,12 @@ Outputs:
     Value: !GetAtt LambdaFunctionUrl.FunctionUrl
     Export:
       Name: !Sub '${AWS::StackName}-LambdaUrl'
+  
+  BucketName:
+    Description: S3 Bucket Name for Invoice Files
+    Value: !Ref InvoiceFilesBucket
+    Export:
+      Name: !Sub '${AWS::StackName}-BucketName'
   
   TableName:
     Description: DynamoDB Table Name

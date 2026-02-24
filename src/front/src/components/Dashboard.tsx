@@ -33,11 +33,46 @@ const Dashboard: React.FC = () => {
     }
   }
 
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = (amount: number, currency: string = 'USD') => {
     return new Intl.NumberFormat('es-ES', {
       style: 'currency',
-      currency: 'USD'
+      currency: currency
     }).format(amount)
+  }
+
+  const formatCurrencyMixed = (invoices: InvoiceDocument[]) => {
+    // Group by currency
+    const byCurrency: Record<string, number> = {}
+    invoices.forEach(inv => {
+      if (inv.processedData && inv.status === 'completed') {
+        const currency = inv.processedData.currency || 'USD'
+        byCurrency[currency] = (byCurrency[currency] || 0) + inv.processedData.totalAmount
+      }
+    })
+
+    // Get the most common currency
+    const currencies = Object.entries(byCurrency).sort((a, b) => b[1] - a[1])
+    if (currencies.length === 0) return { amount: 0, currency: 'USD', display: '$0.00' }
+    
+    const [mainCurrency, mainAmount] = currencies[0]
+    
+    // If there's only one currency, show it normally
+    if (currencies.length === 1) {
+      return {
+        amount: mainAmount,
+        currency: mainCurrency,
+        display: formatCurrency(mainAmount, mainCurrency)
+      }
+    }
+    
+    // If there are multiple currencies, show the main one with a note
+    return {
+      amount: mainAmount,
+      currency: mainCurrency,
+      display: formatCurrency(mainAmount, mainCurrency),
+      hasMultiple: true,
+      others: currencies.slice(1).map(([curr, amt]) => `${formatCurrency(amt, curr)}`)
+    }
   }
 
   const formatDate = (dateString: string) => {
@@ -115,6 +150,15 @@ const Dashboard: React.FC = () => {
     )
   }
 
+  const totalAmountInfo = formatCurrencyMixed(recentInvoices)
+  const avgAmountInfo = formatCurrencyMixed(recentInvoices.map(inv => ({
+    ...inv,
+    processedData: inv.processedData ? {
+      ...inv.processedData,
+      totalAmount: inv.processedData.totalAmount / Math.max(recentInvoices.filter(i => i.status === 'completed').length, 1)
+    } : undefined
+  })))
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -138,11 +182,14 @@ const Dashboard: React.FC = () => {
         </div>
         <div className="card bg-gradient-to-br from-green-500 to-green-600 text-white">
           <div className="text-sm opacity-90">Monto Total</div>
-          <div className="text-3xl font-bold">{formatCurrency(statistics.totalAmount)}</div>
+          <div className="text-2xl font-bold">{totalAmountInfo.display}</div>
+          {totalAmountInfo.hasMultiple && (
+            <div className="text-xs opacity-75 mt-1">+ {totalAmountInfo.others?.join(', ')}</div>
+          )}
         </div>
         <div className="card bg-gradient-to-br from-purple-500 to-purple-600 text-white">
           <div className="text-sm opacity-90">Promedio</div>
-          <div className="text-3xl font-bold">{formatCurrency(statistics.averageAmount)}</div>
+          <div className="text-2xl font-bold">{avgAmountInfo.display}</div>
         </div>
         <div className="card bg-gradient-to-br from-orange-500 to-orange-600 text-white">
           <div className="text-sm opacity-90">Tasa de Éxito</div>
@@ -173,7 +220,7 @@ const Dashboard: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-3 ml-4">
                     <div className="text-sm font-semibold text-gray-900">
-                      {invoice.processedData ? formatCurrency(invoice.processedData.totalAmount) : '-'}
+                      {invoice.processedData ? formatCurrency(invoice.processedData.totalAmount, invoice.processedData.currency) : '-'}
                     </div>
                     {getStatusBadge(invoice.status)}
                   </div>
@@ -205,7 +252,7 @@ const Dashboard: React.FC = () => {
                 <div className="text-2xl font-bold text-gray-400 mb-1">#{index + 1}</div>
                 <div className="text-sm font-medium text-gray-900 truncate" title={vendor.name}>{vendor.name}</div>
                 <div className="text-xs text-gray-500">{vendor.invoiceCount} facturas</div>
-                <div className="text-sm font-semibold text-green-600">{formatCurrency(vendor.totalAmount)}</div>
+                <div className="text-sm font-semibold text-green-600">{formatCurrency(vendor.totalAmount, 'USD')}</div>
               </div>
             ))}
           </div>
