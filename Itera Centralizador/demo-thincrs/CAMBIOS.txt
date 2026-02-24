@@ -1,0 +1,38 @@
+CAMBIOS REALIZADOS - Thincrs
+
+1. PROYECTOS - Reducidos objetivos y funcionalidades
+   - Objetivos: 4 → 2 (máximo)
+   - Funcionalidades: 4-6 → 3 (máximo)
+   - Tokens: 3000 → 2000
+
+2. TEST PARTE 2 - Escenario más corto
+   - Escenario: 3-4 líneas → 2-3 líneas máximo
+   - Tokens: 2000 → 1500
+
+3. FEEDBACK - Simplificado para puntuaciones bajas
+   - Puntuación 0-3: Sin aspectos positivos ni áreas de mejora
+   - Puntuación 4-5: 1 aspecto positivo, 2 áreas de mejora
+   - Puntuación 6+: 2 aspectos positivos, 1-2 áreas de mejora
+
+4. CV - Prompt mejorado para incluir TODAS las experiencias
+   - Instrucciones más explícitas
+   - Tokens: 4000 → 3000
+
+5. TRAYECTORIA - Tokens reducidos
+   - Tokens: 4000 → 3000
+
+6. ARCHIVOS ELIMINADOS
+   - generateRealCV() - función no utilizada
+   - Archivos .md de documentación innecesarios
+
+MEJORA DE LATENCIA:
+- Proyectos: 3000 → 2000 tokens (-33%)
+- Test: 2000 → 1500 tokens (-25%)
+- CV: 4000 → 3000 tokens (-25%)
+- Trayectoria: 4000 → 3000 tokens (-25%)
+
+TOTAL: Reducción promedio del 27% en tokens = Mejora de velocidad ~30%
+
+REINICIAR SERVIDOR:
+1. Ejecutar: reiniciar.bat
+2. O manualmente: taskkill /F /IM node.exe && node server-simple.js

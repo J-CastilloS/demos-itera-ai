@@ -1,0 +1,103 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asistente de Capacitación</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="mobile-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                        <circle cx="16" cy="16" r="14" fill="rgba(255,255,255,0.2)"/>
+                        <path d="M12 10h8M16 10v12M12 22h8" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+                    </svg>
+                    <span>Asistente de Capacitación</span>
+                </div>
+                <div class="status">
+                    <span class="status-dot"></span>
+                    <span>En línea</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Messages -->
+        <div class="chat-container" id="chatContainer">
+            <div class="welcome-message">
+                <div class="welcome-icon">👋</div>
+                <h2>¡Bienvenido!</h2>
+                <p>Soy tu asistente de capacitación personalizada. Puedo ayudarte a:</p>
+                <ul>
+                    <li>🎯 Crear trayectorias de aprendizaje personalizadas</li>
+                    <li>📚 Generar material de capacitación</li>
+                    <li>📄 Actualizar tu CV con nuevas habilidades</li>
+                    <li>💼 Prepararte para roles específicos</li>
+                </ul>
+                <p class="welcome-cta">¿Qué rol te gustaría explorar hoy?</p>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions" id="quickActions">
+            <button class="quick-btn" onclick="sendQuickMessage('Quiero capacitarme como Data Engineer')">
+                <span class="quick-icon">💻</span>
+                <span>Data Engineer</span>
+            </button>
+            <button class="quick-btn" onclick="sendQuickMessage('Quiero capacitarme como Full Stack Developer')">
+                <span class="quick-icon">🚀</span>
+                <span>Full Stack Dev</span>
+            </button>
+            <button class="quick-btn" onclick="sendQuickMessage('Quiero capacitarme como Cloud Architect')">
+                <span class="quick-icon">☁️</span>
+                <span>Cloud Architect</span>
+            </button>
+            <button class="quick-btn" onclick="sendQuickMessage('Quiero capacitarme como DevOps Engineer')">
+                <span class="quick-icon">⚙️</span>
+                <span>DevOps</span>
+            </button>
+            <button class="quick-btn" onclick="showCustomRoleInput()">
+                <span class="quick-icon">✨</span>
+                <span>Otro Rol</span>
+            </button>
+        </div>
+
+        <!-- Input Area - BLOQUEADO -->
+        <div class="input-container input-locked">
+            <div class="input-wrapper-locked">
+                <div class="lock-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" stroke-width="2"/>
+                        <path d="M8 11V7a4 4 0 0 1 8 0v4" stroke="currentColor" stroke-width="2"/>
+                    </svg>
+                </div>
+                <input 
+                    type="text" 
+                    id="messageInput" 
+                    placeholder="Chat bloqueado - Usa los botones para interactuar"
+                    autocomplete="off"
+                    disabled
+                />
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <p>Generando respuesta...</p>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        // Configurar PDF.js
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
