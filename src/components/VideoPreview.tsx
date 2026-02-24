@@ -280,17 +280,17 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({
         const labelOffset = (index % 3) * 25;
         const labelTop = Math.max(-30 - labelOffset, -80);
         
-        const bbox = obj.boundingBox || obj.bounding_box || { Left: 0, Top: 0, Width: 1, Height: 1 };
+        const bbox = obj.bounding_box || { left: 0, top: 0, width: 1, height: 1 };
         
         return (
           <div
             key={`${obj.name}-${obj.timestamp}-${index}`}
             className="absolute border-2 border-blue-500 bg-blue-500 bg-opacity-10 pointer-events-none"
             style={{
-              left: `${(bbox.Left || bbox.left || 0) * 100}%`,
-              top: `${(bbox.Top || bbox.top || 0) * 100}%`,
-              width: `${(bbox.Width || bbox.width || 1) * 100}%`,
-              height: `${(bbox.Height || bbox.height || 1) * 100}%`,
+              left: `${(bbox.left || 0) * 100}%`,
+              top: `${(bbox.top || 0) * 100}%`,
+              width: `${(bbox.width || 1) * 100}%`,
+              height: `${(bbox.height || 1) * 100}%`,
             }}
           >
             <div 

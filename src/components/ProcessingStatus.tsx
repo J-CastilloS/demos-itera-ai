@@ -273,9 +273,21 @@ const ProcessingStatus: React.FC<ProcessingStatusProps> = ({
               </div>
               <div className="flex-1">
                 <h4 className="text-green-800 font-semibold">¡Análisis Completado!</h4>
-                <p className="text-green-600 text-sm mt-1">
-                  Se detectaron {detected_objects.length} objetos en el video.
-                </p>
+                {detected_objects.length > 0 ? (
+                  <p className="text-green-600 text-sm mt-1">
+                    Se detectaron {detected_objects.length} objetos en el video.
+                  </p>
+                ) : (
+                  <div>
+                    <p className="text-yellow-700 text-sm mt-1">
+                      No se detectaron objetos relevantes en el video.
+                    </p>
+                    <p className="text-yellow-600 text-xs mt-2">
+                      💡 Esto puede ocurrir si el video no contiene objetos físicos reconocibles 
+                      (laptop, teléfono, documentos, etc.) o si el filtro es muy estricto.
+                    </p>
+                  </div>
+                )}
                 {detection_job?.processingTime && (
                   <p className="text-green-600 text-sm">
                     ⚡ Tiempo de procesamiento: {Math.floor(detection_job.processingTime / 60)}m {detection_job.processingTime % 60}s

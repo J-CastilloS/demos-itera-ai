@@ -90,6 +90,7 @@ exports.handler = async (event) => {
         s3Key,
         status: 'processing',
         uploadedAt: new Date().toISOString(),
+        processingStartedAt: new Date().toISOString(),
         jobId: rekogResponse.JobId,
         jobStatus: 'IN_PROGRESS'
       };
@@ -147,7 +148,7 @@ exports.handler = async (event) => {
             metadata.completedAt = new Date().toISOString();
             
             // Calcular tiempo de procesamiento
-            const startTime = new Date(metadata.uploadedAt);
+            const startTime = new Date(metadata.processingStartedAt || metadata.uploadedAt);
             const endTime = new Date(metadata.completedAt);
             metadata.processingTime = Math.round((endTime - startTime) / 1000);
             
@@ -239,7 +240,7 @@ exports.handler = async (event) => {
               metadata.detectedObjects = processLabels(labels);
               metadata.completedAt = new Date().toISOString();
               
-              const startTime = new Date(metadata.uploadedAt);
+              const startTime = new Date(metadata.processingStartedAt || metadata.uploadedAt);
               const endTime = new Date(metadata.completedAt);
               metadata.processingTime = Math.round((endTime - startTime) / 1000);
               
