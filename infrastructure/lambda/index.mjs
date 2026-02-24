@@ -63,48 +63,49 @@ export const handler = async (event) => {
 
     // Process invoice (upload)
     if (path === '/api/invoices/upload' && method === 'POST') {
-      const body = JSON.parse(event.body || '{}');
-      const { fileData, fileName } = body;
+      try {
+        const body = JSON.parse(event.body || '{}');
+        const { fileData, fileName } = body;
 
-      if (!fileData || !fileName) {
-        return {
-          statusCode: 400,
-          headers,
-          body: JSON.stringify({ error: 'Missing fileData or fileName' })
-        };
-      }
+        if (!fileData || !fileName) {
+          return {
+            statusCode: 400,
+            headers,
+            body: JSON.stringify({ error: 'Missing fileData or fileName' })
+          };
+        }
 
-      const id = `inv-${Date.now()}`;
-      const buffer = Buffer.from(fileData.split(',')[1], 'base64');
+        const id = `inv-${Date.now()}`;
+        const buffer = Buffer.from(fileData.split(',')[1], 'base64');
 
-      // Process with Textract
-      const textractResult = await textractClient.send(new AnalyzeDocumentCommand({
-        Document: { Bytes: buffer },
-        FeatureTypes: ['FORMS', 'TABLES']
-      }));
+        // Process with Textract
+        const textractResult = await textractClient.send(new AnalyzeDocumentCommand({
+          Document: { Bytes: buffer },
+          FeatureTypes: ['FORMS', 'TABLES']
+        }));
 
-      // Extract data with Bedrock
-      const extractedText = textractResult.Blocks
-        ?.filter(b => b.BlockType === 'LINE')
-        .map(b => b.Text)
-        .join('\n') || '';
+        // Extract data with Bedrock
+        const extractedText = textractResult.Blocks
+          ?.filter(b => b.BlockType === 'LINE')
+          .map(b => b.Text)
+          .join('\n') || '';
 
-      const bedrockPrompt = `Analiza esta factura y extrae la información en formato JSON:
+        const bedrockPrompt = `Analiza esta factura y extrae la información en formato JSON:
 ${extractedText}
 
 Devuelve SOLO un objeto JSON con: vendorName, vendorAddress, invoiceNumber, invoiceDate, dueDate, currency, subtotal, tax, total, items (array con description, quantity, unitPrice, totalPrice)`;
 
-      const bedrockResponse = await bedrockClient.send(new InvokeModelCommand({
-        modelId: 'anthropic.claude-3-haiku-20240307-v1:0',
-        body: JSON.stringify({
-          anthropic_version: "bedrock-2023-05-31",
-          max_tokens: 2000,
-          messages: [{ role: "user", content: bedrockPrompt }]
-        })
-      }));
+        const bedrockResponse = await bedrockClient.send(new InvokeModelCommand({
+          modelId: 'anthropic.claude-3-haiku-20240307-v1:0',
+          body: JSON.stringify({
+            anthropic_version: "bedrock-2023-05-31",
+            max_tokens: 2000,
+            messages: [{ role: "user", content: bedrockPrompt }]
+          })
+        }));
 
-      const responseBody = JSON.parse(new TextDecoder().decode(bedrockResponse.body));
-      const extractedData = JSON.parse(responseBody.content[0].text.match(/\{[\s\S]*\}/)?.[0] || '{}');
+        const responseBody = JSON.parse(new TextDecoder().decode(bedrockResponse.body));
+        const extractedData = JSON.parse(responseBody.content[0].text.match(/\{[\s\S]*\}/)?.[0] || '{}');
 
       // Save to in-memory store
       const invoice = {
@@ -136,6 +137,19 @@ Devuelve SOLO un objeto JSON con: vendorName, vendorAddress, invoiceNumber, invo
         headers,
         body: JSON.stringify({ success: true, data: invoice })
       };
+      } catch (error) {
+        console.error('Error processing invoice:', error);
+        return {
+          statusCode: 500,
+          headers,
+          body: JSON.stringify({ 
+            error: error.message || 'Error processing invoice',
+            details: error.name === 'AccessDeniedException' 
+              ? 'Bedrock model access not enabled. Please enable Claude 3 Haiku in AWS Bedrock console.' 
+              : undefined
+          })
+        };
+      }
     }
 
     // Statistics

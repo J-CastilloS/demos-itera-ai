@@ -104,7 +104,7 @@ const Dashboard: React.FC = () => {
             Bienvenido al Sistema de Procesamiento de Facturas
           </h2>
           <p className="text-gray-600 mb-8">
-            Comienza subiendo tu primera factura o colocando archivos en el directorio /docs.
+            Comienza subiendo tu primera factura usando el botón de abajo.
           </p>
           <FileUpload onUploadSuccess={fetchData} />
           <div className="mt-6 text-sm text-gray-500">
@@ -189,9 +189,6 @@ const Dashboard: React.FC = () => {
         <div className="card">
           <h3 className="text-lg font-medium text-gray-900 mb-4">Subir Nueva Factura</h3>
           <FileUpload onUploadSuccess={fetchData} />
-          <div className="mt-4 text-xs text-gray-500 text-center">
-            También puedes colocar archivos en el directorio /docs
-          </div>
         </div>
       </div>
 
