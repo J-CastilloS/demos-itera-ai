@@ -90,16 +90,54 @@ export const handler = async (event) => {
           .map(b => b.Text)
           .join('\n') || '';
 
-        const bedrockPrompt = `Analiza esta factura y extrae la información en formato JSON:
+        const bedrockPrompt = `Analiza esta factura en detalle y extrae toda la información relevante en formato JSON.
+
+Texto extraído de la factura:
 ${extractedText}
 
-Devuelve SOLO un objeto JSON con: vendorName, vendorAddress, invoiceNumber, invoiceDate, dueDate, currency, subtotal, tax, total, items (array con description, quantity, unitPrice, totalPrice)`;
+Proporciona un análisis completo incluyendo:
+- Información del proveedor (nombre, dirección, NIF/CIF, teléfono, email)
+- Información del cliente (nombre, dirección, NIF/CIF)
+- Detalles de la factura (número, fecha de emisión, fecha de vencimiento, moneda)
+- Items/productos con descripción detallada, cantidad, precio unitario y total
+- Cálculos financieros (subtotal, impuestos, descuentos, total)
+- Cualquier nota o condiciones especiales
+
+Devuelve SOLO un objeto JSON válido con esta estructura:
+{
+  "vendorName": "string",
+  "vendorAddress": "string",
+  "vendorTaxId": "string",
+  "vendorPhone": "string",
+  "vendorEmail": "string",
+  "customerName": "string",
+  "customerAddress": "string",
+  "customerTaxId": "string",
+  "invoiceNumber": "string",
+  "invoiceDate": "YYYY-MM-DD",
+  "dueDate": "YYYY-MM-DD",
+  "currency": "USD",
+  "items": [
+    {
+      "description": "string",
+      "quantity": number,
+      "unitPrice": number,
+      "totalPrice": number
+    }
+  ],
+  "subtotal": number,
+  "tax": number,
+  "discount": number,
+  "total": number,
+  "notes": "string"
+}`;
 
         const bedrockResponse = await bedrockClient.send(new InvokeModelCommand({
-          modelId: 'anthropic.claude-3-haiku-20240307-v1:0',
+          modelId: 'anthropic.claude-3-5-sonnet-20241022-v2:0',
           body: JSON.stringify({
             anthropic_version: "bedrock-2023-05-31",
-            max_tokens: 2000,
+            max_tokens: 4000,
+            temperature: 0.1,
             messages: [{ role: "user", content: bedrockPrompt }]
           })
         }));
@@ -116,17 +154,25 @@ Devuelve SOLO un objeto JSON con: vendorName, vendorAddress, invoiceNumber, invo
         processedData: {
           vendor_name: extractedData.vendorName,
           vendor_address: extractedData.vendorAddress,
+          vendor_tax_id: extractedData.vendorTaxId,
+          vendor_phone: extractedData.vendorPhone,
+          vendor_email: extractedData.vendorEmail,
+          customer_name: extractedData.customerName,
+          customer_address: extractedData.customerAddress,
+          customer_tax_id: extractedData.customerTaxId,
           invoice_number: extractedData.invoiceNumber,
           invoice_date: extractedData.invoiceDate,
           due_date: extractedData.dueDate,
-          currency: extractedData.currency,
-          subtotal: extractedData.subtotal,
-          tax_amount: extractedData.tax,
-          total_amount: extractedData.total,
+          currency: extractedData.currency || 'USD',
+          subtotal: extractedData.subtotal || 0,
+          tax_amount: extractedData.tax || 0,
+          discount_amount: extractedData.discount || 0,
+          total_amount: extractedData.total || 0,
           lineItems: extractedData.items || [],
-          confidence: 0.9,
+          notes: extractedData.notes,
+          confidence: 0.95,
           processing_date: new Date().toISOString(),
-          extraction_method: 'textract+bedrock'
+          extraction_method: 'textract+bedrock-sonnet'
         }
       };
 
@@ -145,7 +191,7 @@ Devuelve SOLO un objeto JSON con: vendorName, vendorAddress, invoiceNumber, invo
           body: JSON.stringify({ 
             error: error.message || 'Error processing invoice',
             details: error.name === 'AccessDeniedException' 
-              ? 'Bedrock model access not enabled. Please enable Claude 3 Haiku in AWS Bedrock console.' 
+              ? 'Acceso a Bedrock denegado. El modelo Claude 3.5 Sonnet requiere aprobación la primera vez que se usa. Intenta invocar el modelo desde la consola de Bedrock primero.' 
               : undefined
           })
         };
