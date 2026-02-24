@@ -4,7 +4,7 @@ Aplicación Next.js 14 + AWS Rekognition para detectar objetos en videos.
 
 ## Arquitectura
 
-![Arquitectura](./architecture.png)
+![Arquitectura](./examples/architecture.png)
 
 **Flujo:**
 1. Usuario sube video → Next.js
@@ -21,19 +21,13 @@ Aplicación Next.js 14 + AWS Rekognition para detectar objetos en videos.
 ## Recursos AWS
 
 **S3 Bucket**: `demo-rekognition-intexus` (us-east-1)
-- `videos/{videoId}/{filename}` - Videos
-- `metadata/{videoId}.json` - Resultados
 
 **Lambda**: `video-detection-rekognition`
 - ARN: `arn:aws:lambda:us-east-1:963753594188:function:video-detection-rekognition`
 - URL: `https://pfkxom4nffl7m25xdbsfqs6e4i0orqiz.lambda-url.us-east-1.on.aws`
-- Runtime: Node.js 20.x
-- Timeout: 300s
-- Memory: 512 MB
 
 **IAM Role**: `lambda-rekognition-role`
 - ARN: `arn:aws:iam::963753594188:role/lambda-rekognition-role`
-- Permisos: S3, Rekognition, CloudWatch Logs
 
 ## Setup Local
 
@@ -59,6 +53,16 @@ cd lambda
 
 ## Amplify
 
-Configurar las mismas variables de entorno en la consola de Amplify.
+Variables de entorno en Amplify:
+- `AWS_REGION`: us-east-1
+- `AWS_ACCESS_KEY_ID`: tu_key
+- `AWS_SECRET_ACCESS_KEY`: tu_secret
+- `NEXT_PUBLIC_LAMBDA_URL`: https://pfkxom4nffl7m25xdbsfqs6e4i0orqiz.lambda-url.us-east-1.on.aws
 
 Branch: `demo-rekognition-intexus`
+
+## Notas
+
+- Rekognition solo acepta videos H.264
+- Tiempo de procesamiento: 1-3 minutos
+- Video de prueba incluido: `examples/test_video_h264.mp4`

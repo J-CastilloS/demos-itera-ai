@@ -201,12 +201,17 @@ const ProcessingStatus: React.FC<ProcessingStatusProps> = ({
           <div>
             <p className="text-sm text-gray-500">Duration</p>
             <p className="font-medium">
-              {video.duration ? `${video.duration.toFixed(1)} seconds` : 'Processing...'}
+              {video.duration ? `${video.duration} segundos` : 'N/A'}
             </p>
           </div>
           <div>
-            <p className="text-sm text-gray-500">Upload Status</p>
-            <p className="font-medium capitalize">{video.status.replace('_', ' ')}</p>
+            <p className="text-sm text-gray-500">Status</p>
+            <p className="font-medium capitalize">
+              {video.status === 'failed' ? 'Falló' : 
+               video.status === 'completed' ? 'Completado' : 
+               video.status === 'processing' ? 'Procesando' : 
+               video.status === 'uploaded' ? 'Subido' : video.status}
+            </p>
           </div>
         </div>
       </div>
@@ -273,7 +278,7 @@ const ProcessingStatus: React.FC<ProcessingStatusProps> = ({
                 </p>
                 {detection_job?.processingTime && (
                   <p className="text-green-600 text-sm">
-                    ⚡ Tiempo de procesamiento: {detection_job.processingTime}s
+                    ⚡ Tiempo de procesamiento: {Math.floor(detection_job.processingTime / 60)}m {detection_job.processingTime % 60}s
                   </p>
                 )}
               </div>
@@ -283,11 +288,23 @@ const ProcessingStatus: React.FC<ProcessingStatusProps> = ({
         
         {detection_job?.error_message && (
           <div className="bg-red-50 border-l-4 border-red-400 p-4">
-            <div className="flex items-center">
-              <AlertCircle className="w-5 h-5 text-red-500 mr-3" />
-              <div>
+            <div className="flex items-start">
+              <AlertCircle className="w-5 h-5 text-red-500 mr-3 mt-0.5 flex-shrink-0" />
+              <div className="flex-1">
                 <h4 className="text-red-800 font-semibold">Error de Procesamiento</h4>
                 <p className="text-red-600 text-sm mt-1">{detection_job.error_message}</p>
+                {detection_job.error_message.includes('codec') && (
+                  <div className="mt-3 bg-red-100 p-3 rounded">
+                    <p className="text-red-800 text-sm font-medium">💡 Solución:</p>
+                    <p className="text-red-700 text-sm mt-1">
+                      AWS Rekognition solo acepta videos con codec H.264. 
+                      Tu video tiene un codec diferente. Convierte el video usando:
+                    </p>
+                    <code className="block mt-2 bg-red-900 text-red-100 p-2 rounded text-xs">
+                      ffmpeg -i video.mp4 -c:v libx264 -c:a aac video_h264.mp4
+                    </code>
+                  </div>
+                )}
               </div>
             </div>
           </div>

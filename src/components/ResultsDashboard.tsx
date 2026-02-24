@@ -320,7 +320,6 @@ const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                   )}
                 </div>
               </th>
-              <th className="text-left py-3 px-4 font-semibold text-gray-700">Categories</th>
             </tr>
           </thead>
           <tbody>
@@ -347,20 +346,6 @@ const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                 </td>
                 <td className="py-3 px-4 text-sm text-gray-600">
                   {formatTime(summary.totalDuration)}
-                </td>
-                <td className="py-3 px-4">
-                  <div className="flex flex-wrap gap-1">
-                    {summary.categories.slice(0, 2).map(category => (
-                      <span key={category} className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                        {category}
-                      </span>
-                    ))}
-                    {summary.categories.length > 2 && (
-                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                        +{summary.categories.length - 2}
-                      </span>
-                    )}
-                  </div>
                 </td>
               </tr>
             ))}

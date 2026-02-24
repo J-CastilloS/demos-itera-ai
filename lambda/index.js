@@ -80,7 +80,8 @@ exports.handler = async (event) => {
             Name: s3Key
           }
         },
-        MinConfidence: 50
+        MinConfidence: 70,
+        Features: ['GENERAL_LABELS']
       }));
 
       const metadata = {
@@ -112,6 +113,23 @@ exports.handler = async (event) => {
           headers,
           body: JSON.stringify({ error: 'Video not found' })
         };
+      }
+
+      // Obtener metadatos del video de S3 si no existen
+      if (!metadata.file_size || !metadata.duration) {
+        try {
+          const headResponse = await s3.send(new GetObjectCommand({
+            Bucket: BUCKET_NAME,
+            Key: metadata.s3Key
+          }));
+          
+          metadata.file_size = headResponse.ContentLength || 0;
+          // La duración real requeriría procesar el video, por ahora estimamos
+          metadata.duration = Math.round((metadata.file_size / 1024 / 1024) * 10); // Estimación básica
+          await saveVideoMetadata(videoId, metadata);
+        } catch (error) {
+          console.error('Error getting video metadata:', error);
+        }
       }
 
       if (metadata.jobStatus === 'IN_PROGRESS' || metadata.jobStatus === 'FAILED') {
@@ -156,8 +174,8 @@ exports.handler = async (event) => {
           video: { 
             ...metadata, 
             url: videoUrl,
-            file_size: 0,
-            duration: 0
+            file_size: metadata.file_size || 0,
+            duration: metadata.duration || 0
           },
           job: {
             status: metadata.jobStatus,
@@ -236,6 +254,23 @@ exports.handler = async (event) => {
           }
         }
         
+        // Obtener metadatos del archivo si no existen
+        if (metadata && (!metadata.file_size || !metadata.duration)) {
+          try {
+            const videoFile = (listResponse.Contents || []).find(obj => 
+              obj.Key === metadata.s3Key
+            );
+            
+            if (videoFile) {
+              metadata.file_size = videoFile.Size || 0;
+              metadata.duration = Math.round((metadata.file_size / 1024 / 1024) * 10);
+              await saveVideoMetadata(videoId, metadata);
+            }
+          } catch (error) {
+            console.error('Error getting file metadata:', error);
+          }
+        }
+        
         if (metadata) {
           const existing = videosByFilename.get(metadata.filename);
           
@@ -249,8 +284,8 @@ exports.handler = async (event) => {
               filename: metadata.filename,
               status: metadata.status,
               upload_timestamp: metadata.uploadedAt,
-              file_size: 0,
-              duration: 0,
+              file_size: metadata.file_size || 0,
+              duration: metadata.duration || 0,
               processing_time: metadata.processingTime || null,
               error: metadata.error || null
             });
@@ -319,6 +354,7 @@ function processLabels(labels) {
     // Personas y partes del cuerpo
     'person', 'adult', 'human', 'people', 'man', 'woman', 'face', 'hand', 'head',
     'male', 'female', 'child', 'baby', 'body', 'finger', 'arm', 'leg', 'foot',
+    'boy', 'girl', 'teen', 'teenager', 'senior', 'elder',
     
     // Muebles y espacios genéricos
     'desk', 'table', 'chair', 'furniture', 'room', 'indoor', 'outdoor', 'floor',
@@ -330,7 +366,8 @@ function processLabels(labels) {
     // Conceptos abstractos
     'text', 'document', 'paper', 'conversation', 'meeting', 'presentation',
     'executive', 'professional', 'business', 'work', 'sitting', 'standing',
-    'portrait', 'photography', 'photo', 'image', 'selfie'
+    'portrait', 'photography', 'photo', 'image', 'selfie', 'smile', 'happy',
+    'formal wear', 'suit', 'tie', 'blazer', 'coat', 'jacket'
   ]);
 
   // Objetos de alto valor que SÍ queremos detectar
