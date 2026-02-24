@@ -1,0 +1,9 @@
+{
+  "name": "invoice-processor-lambda",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "@aws-sdk/client-textract": "^3.450.0",
+    "@aws-sdk/client-bedrock-runtime": "^3.450.0"
+  }
+}

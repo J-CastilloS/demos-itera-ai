@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { InvoiceDocument, InvoiceStatistics } from '../types'
 
-const API_BASE_URL = '/api'
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
 // Create axios instance with default config
 const apiClient = axios.create({
@@ -11,6 +11,8 @@ const apiClient = axios.create({
     'Content-Type': 'application/json',
   },
 })
+
+console.log('API Base URL:', API_BASE_URL)
 
 // Request interceptor for logging
 apiClient.interceptors.request.use(
@@ -145,15 +147,24 @@ export class ApiService {
 
   static async uploadInvoice(file: File): Promise<InvoiceDocument> {
     try {
-      const formData = new FormData()
-      formData.append('invoice', file)  // Backend expects 'invoice' field name
-
-      const response = await apiClient.post<InvoiceDocument>('/invoices/upload', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-        timeout: 60000, // Extended timeout for file uploads
+      // Convert file to base64
+      const fileData = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(reader.result as string)
+        reader.onerror = reject
+        reader.readAsDataURL(file)
       })
+
+      const response = await apiClient.post('/invoices/upload', {
+        fileData,
+        fileName: file.name
+      }, {
+        timeout: 60000,
+      })
+
+      if (response.data.success && response.data.data) {
+        return this.transformInvoice(response.data.data)
+      }
 
       return response.data
     } catch (error) {
