@@ -8,6 +8,39 @@ Asistente inteligente de capacitación técnica que genera trayectorias de apren
 
 **URL:** https://demo-asistente-capacitacion.d23cgxbjapz4ov.amplifyapp.com
 
+## 🔑 IDs de Servicios AWS
+
+### AWS Amplify
+- **App ID:** `d23cgxbjapz4ov`
+- **App Name:** `skillpath-ai`
+- **Domain:** `d23cgxbjapz4ov.amplifyapp.com`
+- **Branch:** `demo-asistente-capacitacion` (PRODUCTION)
+- **Repository:** `https://github.com/juancastillo-cpu/demos-itera-ai`
+- **ARN:** `arn:aws:amplify:us-east-1:963753594188:apps/d23cgxbjapz4ov`
+
+### AWS Lambda
+- **Function Name:** `skillpath-ai-backend`
+- **Function ARN:** `arn:aws:lambda:us-east-1:963753594188:function:skillpath-ai-backend`
+- **Function URL:** `https://6c2bvlrkwncrto2xx6gljekbsa0ywmtw.lambda-url.us-east-1.on.aws/`
+- **Runtime:** `nodejs18.x`
+- **Memory:** `512 MB`
+- **Timeout:** `60 seconds`
+- **Role:** `lambda_basic_execution`
+
+### AWS Bedrock
+- **Model:** `anthropic.claude-3.5-sonnet-20241022-v2:0`
+- **Region:** `us-east-1`
+- **Service:** Amazon Bedrock Runtime
+
+### AWS IAM
+- **Lambda Execution Role:** `lambda_basic_execution`
+- **Amplify Backend Role:** `amplifyconsole-backend-role`
+- **Required Policies:** `AmazonBedrockFullAccess`
+
+### AWS CloudWatch
+- **Log Group:** `/aws/lambda/skillpath-ai-backend`
+- **Region:** `us-east-1`
+
 ## ✨ Características
 
 - 🎯 **Trayectorias Personalizadas**: Genera planes de capacitación específicos por rol técnico
@@ -112,7 +145,7 @@ aws lambda create-function-url-config \
 ```javascript
 // public/config.js
 const API_CONFIG = {
-  baseURL: 'https://YOUR-LAMBDA-URL.lambda-url.us-east-1.on.aws'
+  baseURL: 'https://6c2bvlrkwncrto2xx6gljekbsa0ywmtw.lambda-url.us-east-1.on.aws'
 };
 ```
 
