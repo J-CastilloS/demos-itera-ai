@@ -1,6 +1,17 @@
 node_modules/
 .env
+.env.local
+.env.production
 db/database.db
 docs/*.md
 *.log
 .DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.amplify/
+dist/
+build/
+coverage/

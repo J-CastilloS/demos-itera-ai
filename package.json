@@ -5,7 +5,9 @@
   "main": "server-simple.js",
   "scripts": {
     "start": "node server-simple.js",
-    "dev": "node server-simple.js"
+    "dev": "node server-simple.js",
+    "test": "echo \"No tests specified\" && exit 0",
+    "verify": "node scripts/verify-deployment.js"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.700.0",
