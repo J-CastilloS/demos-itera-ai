@@ -77,7 +77,7 @@ exports.handler = async (event) => {
         ContentType: contentType || 'video/mp4'
       }));
 
-      // Start Rekognition processing
+      // Start Rekognition processing with optimizations
       const rekogResponse = await rekognition.send(new StartLabelDetectionCommand({
         Video: {
           S3Object: {
@@ -85,7 +85,7 @@ exports.handler = async (event) => {
             Name: s3Key
           }
         },
-        MinConfidence: 70,
+        MinConfidence: 50, // Reducido de 70 a 50 para procesamiento más rápido
         Features: ['GENERAL_LABELS']
       }));
 

@@ -14,10 +14,10 @@ interface SmartPollingOptions {
 export const useSmartPolling = ({
   onPoll,
   shouldContinue,
-  initialInterval = 2000,
-  maxInterval = 30000,
-  backoffMultiplier = 1.5,
-  maxRetries = 50
+  initialInterval = 1000, // Reducido de 2000 a 1000ms
+  maxInterval = 10000, // Reducido de 30000 a 10000ms
+  backoffMultiplier = 1.3, // Reducido de 1.5 a 1.3
+  maxRetries = 100 // Aumentado de 50 a 100
 }: SmartPollingOptions) => {
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const currentIntervalRef = useRef(initialInterval);

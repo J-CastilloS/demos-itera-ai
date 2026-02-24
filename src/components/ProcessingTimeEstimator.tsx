@@ -16,30 +16,28 @@ const ProcessingTimeEstimator: React.FC<ProcessingTimeEstimatorProps> = ({
   elapsedTimeMs,
   status
 }) => {
-  // Estimation based on AWS Rekognition documentation and real-world data
+  // Estimation based on AWS Rekognition real-world performance
   const estimateProcessingTime = () => {
-    // For AWS Rekognition, typical processing time is 1-3 seconds per second of video
-    // But if we don't know the duration, use file size as a rough estimate
-    let estimatedSeconds = 60; // Default minimum
+    // AWS Rekognition típicamente tarda 2-5 minutos para videos cortos
+    // Esto es normal y no se puede acelerar
+    let estimatedSeconds = 120; // Base: 2 minutos
     
     if (videoDurationSeconds && videoDurationSeconds > 0) {
-      // Use actual video duration for better estimation
-      const baseTimePerSecond = 2; // More realistic: 2 seconds per second of video
-      estimatedSeconds = videoDurationSeconds * baseTimePerSecond;
+      // Rekognition tarda aproximadamente 20-30 segundos por segundo de video
+      const baseTimePerSecond = 25;
+      estimatedSeconds = Math.max(120, videoDurationSeconds * baseTimePerSecond);
     } else {
-      // Fallback: estimate based on file size (rough approximation)
-      // Assume ~1MB per minute of video at standard quality
-      const estimatedDurationMinutes = videoSizeMB;
-      estimatedSeconds = estimatedDurationMinutes * 60 * 2; // 2 seconds processing per second of video
+      // Fallback basado en tamaño de archivo
+      estimatedSeconds = Math.max(120, videoSizeMB * 30);
     }
     
-    // Add some buffer but keep it reasonable
-    estimatedSeconds = Math.max(30, Math.min(estimatedSeconds, 300)); // Between 30s and 5 minutes
+    // Rekognition típicamente tarda entre 2-5 minutos
+    estimatedSeconds = Math.max(120, Math.min(estimatedSeconds, 300));
     
     return {
-      min: Math.floor(estimatedSeconds * 0.5), // 50% of estimate
-      max: Math.floor(estimatedSeconds * 1.5), // 150% of estimate
-      average: Math.floor(estimatedSeconds)
+      min: 120, // Mínimo 2 minutos
+      max: 300, // Máximo 5 minutos
+      average: estimatedSeconds
     };
   };
 
