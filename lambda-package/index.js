@@ -83,11 +83,13 @@ CERTIFICACIONES RECOMENDADAS:
 - Certificación nivel intermedio
 - Certificación nivel avanzado`;
       
-      return {
+      const response = {
         statusCode: 200,
         headers,
         body: JSON.stringify({ trajectory })
       };
+      console.log('Respuesta:', JSON.stringify(response));
+      return response;
     }
 
     // Ruta: /api/projects
