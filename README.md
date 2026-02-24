@@ -1,104 +1,214 @@
-# 🚀 SkillPath AI - Chatbot de Capacitación con IA
+# SkillPath AI - Asistente de Capacitación Técnica
 
-Plataforma web de capacitación técnica que usa AWS Bedrock (Claude 3.5 Sonnet) para generar trayectorias personalizadas, proyectos prácticos y evaluaciones de competencias.
+> Demo desarrollada por **JuanMa** para el sitio de **ItERA De IA**
 
-## ✨ Funcionalidades
+Asistente inteligente de capacitación técnica que genera trayectorias de aprendizaje personalizadas, proyectos prácticos, tests de competencias y recomendaciones de CV usando AWS Bedrock (Claude 3.5 Sonnet).
 
-- **Trayectorias de Capacitación**: Planes de 16-20 semanas con módulos detallados por rol técnico
-- **Proyectos Prácticos**: 3 proyectos por nivel (Junior, Mid, Senior) con stack tecnológico específico
-- **Test de Competencias**: Evaluación en 2 partes (preguntas técnicas + escenario práctico) con IA
-- **Alineación de CV**: Optimización automática de CV para roles específicos (subir PDF o generar template)
-- **Descarga PDF**: Material completo descargable con diseño profesional
-- **Roles Personalizados**: Genera contenido para cualquier rol técnico mediante IA
+## 🚀 Demo en Vivo
 
-## 🎓 Roles Predefinidos
+**URL:** https://demo-asistente-capacitacion.d23cgxbjapz4ov.amplifyapp.com
 
-Data Engineer | Full Stack Developer | Cloud Architect | DevOps Engineer
+## ✨ Características
 
-## 🛠️ Stack Tecnológico
+- 🎯 **Trayectorias Personalizadas**: Genera planes de capacitación específicos por rol técnico
+- 🚀 **Proyectos Prácticos**: 3 proyectos progresivos (Básico → Intermedio → Avanzado)
+- 📝 **Tests de Competencias**: Evaluación técnica con preguntas y escenarios prácticos
+- 📄 **Alineación de CV**: Recomendaciones para optimizar tu CV según el rol objetivo
+- 📥 **Exportación PDF**: Descarga tu trayectoria de capacitación en PDF
 
-**Frontend**: HTML5, CSS3, JavaScript vanilla  
-**Backend**: Node.js, Express  
-**IA**: AWS Bedrock (Claude 3.5 Sonnet v2)  
-**PDF**: jsPDF, PDF.js
+## 🏗️ Arquitectura
 
-## ⚙️ Instalación
+```
+┌─────────────────┐
+│  AWS Amplify    │  Frontend (HTML/CSS/JS)
+│  Hosting        │
+└────────┬────────┘
+         │
+         │ HTTPS
+         ▼
+┌─────────────────┐
+│  Lambda         │  Backend API (Node.js 18)
+│  Function URL   │
+└────────┬────────┘
+         │
+         │ AWS SDK
+         ▼
+┌─────────────────┐
+│  Amazon         │  Claude 3.5 Sonnet
+│  Bedrock        │  (Inference Profile)
+└─────────────────┘
+```
+
+## �️ Stack Tecnológico
+
+### Frontend
+- HTML5, CSS3, JavaScript (Vanilla)
+- jsPDF (generación de PDFs)
+- PDF.js (lectura de PDFs)
+- Diseño responsive mobile-first
+
+### Backend
+- AWS Lambda (Node.js 18)
+- Lambda Function URL (sin API Gateway)
+- AWS Bedrock Runtime
+- Claude 3.5 Sonnet v2 (modelo de IA)
+
+### Infraestructura
+- AWS Amplify (hosting y CI/CD)
+- AWS IAM (permisos y roles)
+- CloudWatch Logs (monitoreo)
+- GitHub (control de versiones)
+
+## � Estructura del Proyecto
+
+```
+.
+├── public/                    # Frontend
+│   ├── index.html            # Página principal
+│   ├── app.js                # Lógica de la aplicación
+│   ├── styles.css            # Estilos
+│   └── config.js             # Configuración de API
+├── lambda-package/           # Backend Lambda
+│   ├── index.js              # Handler principal
+│   ├── package.json          # Dependencias
+│   └── node_modules/         # Módulos de Node.js
+├── examples/                 # PDFs de ejemplo
+├── amplify.yml               # Configuración de Amplify
+└── README.md                 # Este archivo
+```
+
+## 🚀 Despliegue
+
+### Prerrequisitos
+- Cuenta de AWS con acceso a Bedrock
+- AWS CLI configurado
+- Node.js 18+ instalado
+- Git instalado
+
+### Pasos de Despliegue
+
+1. **Clonar el repositorio**
+```bash
+git clone https://github.com/juancastillo-cpu/demos-itera-ai.git
+cd demos-itera-ai
+git checkout demo-asistente-capacitacion
+```
+
+2. **Configurar permisos de Bedrock**
+```bash
+# Crear rol de Lambda con permisos de Bedrock
+aws iam attach-role-policy \
+  --role-name lambda_basic_execution \
+  --policy-arn arn:aws:iam::aws:policy/AmazonBedrockFullAccess
+```
+
+3. **Desplegar Lambda**
+```bash
+cd lambda-package
+npm install
+cd ..
+Compress-Archive -Path lambda-package/* -DestinationPath lambda-function.zip -Force
+
+aws lambda create-function \
+  --function-name skillpath-ai-backend \
+  --runtime nodejs18.x \
+  --role arn:aws:iam::YOUR_ACCOUNT:role/lambda_basic_execution \
+  --handler index.handler \
+  --zip-file fileb://lambda-function.zip \
+  --timeout 60 \
+  --memory-size 512
+```
+
+4. **Crear Lambda Function URL**
+```bash
+aws lambda create-function-url-config \
+  --function-name skillpath-ai-backend \
+  --auth-type NONE \
+  --cors AllowOrigins="*",AllowMethods="*",AllowHeaders="*"
+```
+
+5. **Actualizar configuración del frontend**
+```javascript
+// public/config.js
+const API_CONFIG = {
+  baseURL: 'https://YOUR-LAMBDA-URL.lambda-url.us-east-1.on.aws'
+};
+```
+
+6. **Desplegar en Amplify**
+```bash
+# Conectar repositorio de GitHub con Amplify
+# Configurar branch: demo-asistente-capacitacion
+# Amplify detectará automáticamente amplify.yml
+```
+
+## 🔧 Desarrollo Local
 
 ```bash
-# 1. Instalar dependencias
+# Instalar dependencias
+cd lambda-package
 npm install
 
-# 2. Configurar .env
-AWS_REGION=us-east-1
-AWS_ACCESS_KEY_ID=tu_key
-AWS_SECRET_ACCESS_KEY=tu_secret
-PORT=3000
-
-# 3. Iniciar servidor
-node server-simple.js
-# o en Windows: iniciar.bat
-
-# 4. Abrir navegador
-http://localhost:3000
+# El frontend se puede servir con cualquier servidor HTTP
+# Por ejemplo, con Python:
+cd public
+python -m http.server 8000
 ```
 
-## 📊 Sistema de Evaluación
+## 📊 Costos Estimados
 
-**Parte 1 (50%)**: 5 preguntas técnicas de opción múltiple  
-**Parte 2 (50%)**: Escenario práctico con respuesta abierta (mínimo 100 caracteres)
+- **AWS Lambda**: ~$0.20/millón de invocaciones
+- **Amazon Bedrock (Claude 3.5 Sonnet)**: 
+  - Input: $3.00 por millón de tokens
+  - Output: $15.00 por millón de tokens
+- **AWS Amplify**: $0.01 por GB servido + $0.01 por minuto de build
+- **Estimado mensual (1000 usuarios)**: ~$5-10 USD
 
-**Validaciones automáticas**:
-- Código detectado → 0/10
-- Respuesta < 100 chars → 0/10
-- Respuesta repetitiva → 1/10
-- Sin términos técnicos → 2/10
-- Respuesta válida → 4-6/10
-- Respuesta excepcional → 7-8/10 (raro)
+## 🎯 Casos de Uso
 
-**Resultado final**: Combina ambas partes y determina nivel (Junior/Mid/Senior)
+1. **Profesionales en Transición**: Planificar cambio de carrera técnica
+2. **Estudiantes**: Crear roadmap de aprendizaje estructurado
+3. **Empresas**: Capacitar equipos en nuevas tecnologías
+4. **Freelancers**: Identificar gaps de conocimiento y certificaciones
 
-## 📁 Estructura
+## 🔐 Seguridad
 
-```
-skillpath-ai/
-├── public/
-│   ├── app.js          # Frontend (1334 líneas)
-│   ├── index.html      # UI
-│   └── styles.css      # Estilos (1200+ líneas)
-├── server-simple.js    # Backend + AWS Bedrock (1876 líneas)
-├── package.json        # Dependencias
-└── .env                # Credenciales AWS
-```
+- Lambda Function URL con CORS configurado
+- Sin autenticación (demo pública)
+- Rate limiting a nivel de AWS
+- Logs en CloudWatch para auditoría
+- Sin almacenamiento de datos personales
 
-## 📝 API Endpoints
+## 📈 Mejoras Futuras
 
-```
-POST /api/chat                  # Mensaje inicial
-POST /api/get-trajectory        # Obtener trayectoria completa
-POST /api/projects              # Generar proyectos prácticos
-POST /api/competency-test       # Generar test de competencias
-POST /api/verify-answers        # Verificar respuestas Parte 1
-POST /api/evaluate-scenario     # Evaluar respuesta Parte 2
-POST /api/align-cv              # Alinear/generar CV
-POST /api/validate-role         # Validar rol personalizado
-```
+- [ ] Autenticación con AWS Cognito
+- [ ] Base de datos DynamoDB para guardar trayectorias
+- [ ] Integración con LinkedIn para análisis de CV
+- [ ] Comparación de múltiples modelos de IA
+- [ ] Sistema de recomendaciones basado en tendencias del mercado
+- [ ] API REST con API Gateway para mejor control
 
-## 🎨 Características de UI
+## 🤝 Contribuciones
 
-- Interfaz estilo app móvil (max-width: 480px)
-- Gradientes animados en header
-- Chat con scroll automático
-- Botones interactivos con efectos hover
-- Diseño responsive
-- Animaciones CSS suaves
+Este es un proyecto de demostración. Para sugerencias o mejoras, contacta a JuanMa.
 
-## 🔒 Seguridad
+## 📝 Licencia
 
-- Variables de entorno para credenciales AWS
-- Validación de inputs en servidor
-- Detección de código malicioso en respuestas
-- Sanitización de datos
+Proyecto de demostración para ItERA De IA. Todos los derechos reservados.
+
+## 👤 Autor
+
+**JuanMa**
+- Demo para: ItERA De IA
+- GitHub: [@juancastillo-cpu](https://github.com/juancastillo-cpu)
+
+## 🙏 Agradecimientos
+
+- AWS Bedrock por el acceso a Claude 3.5 Sonnet
+- Anthropic por el modelo Claude
+- AWS Amplify por el hosting simplificado
+- ItERA De IA por la oportunidad de crear esta demo
 
 ---
 
-**Versión**: 1.0.0 | **Desarrollado para**: SkillPath AI
+**Nota**: Esta es una aplicación de demostración. Para uso en producción, se recomienda implementar autenticación, rate limiting adicional, y monitoreo avanzado.
