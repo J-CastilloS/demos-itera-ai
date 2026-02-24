@@ -206,6 +206,36 @@ exports.handler = async (event) => {
           }
         }
         
+        // Actualizar estado si está en procesamiento
+        if (metadata && (metadata.jobStatus === 'IN_PROGRESS' || metadata.jobStatus === 'FAILED')) {
+          try {
+            const rekogResponse = await rekognition.send(new GetLabelDetectionCommand({
+              JobId: metadata.jobId
+            }));
+
+            metadata.jobStatus = rekogResponse.JobStatus;
+
+            if (rekogResponse.JobStatus === 'SUCCEEDED') {
+              metadata.status = 'completed';
+              const labels = rekogResponse.Labels || [];
+              metadata.detectedObjects = processLabels(labels);
+              metadata.completedAt = new Date().toISOString();
+              
+              const startTime = new Date(metadata.uploadedAt);
+              const endTime = new Date(metadata.completedAt);
+              metadata.processingTime = Math.round((endTime - startTime) / 1000);
+              
+            } else if (rekogResponse.JobStatus === 'FAILED') {
+              metadata.status = 'failed';
+              metadata.error = rekogResponse.StatusMessage || 'Rekognition processing failed';
+            }
+
+            await saveVideoMetadata(videoId, metadata);
+          } catch (error) {
+            console.error('Error checking Rekognition for video', videoId, error);
+          }
+        }
+        
         if (metadata) {
           const existing = videosByFilename.get(metadata.filename);
           
