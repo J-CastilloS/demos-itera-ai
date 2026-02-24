@@ -4,17 +4,7 @@ Aplicación Next.js 14 + AWS Rekognition para detectar objetos en videos.
 
 ## Arquitectura
 
-```
-Usuario
-   ↓
-[AWS Amplify - Next.js 14]
-   ↓ ↓ ↓
-   ↓ ↓ └──→ [Lambda Function] ──→ [Rekognition Video]
-   ↓ ↓           ↓ ↑                      ↓
-   ↓ └─────→ [S3 Bucket] ←────────────────┘
-   ↓              ↓
-   └──────────────┘
-```
+![Arquitectura](./architecture.png)
 
 **Flujo:**
 1. Usuario sube video → Next.js
