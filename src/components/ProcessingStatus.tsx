@@ -60,7 +60,8 @@ const ProcessingStatus: React.FC<ProcessingStatusProps> = ({
           id: videoId,
           status: (data.job.status === 'SUCCEEDED' ? JobStatus.COMPLETED : 
                   data.job.status === 'IN_PROGRESS' ? JobStatus.IN_PROGRESS :
-                  data.job.status === 'FAILED' ? JobStatus.FAILED : 
+                  data.job.status === 'FAILED' ? JobStatus.FAILED :
+                  data.job.status === 'UNKNOWN' ? JobStatus.PENDING :
                   JobStatus.PENDING),
           created_at: data.job.createdAt,
           completed_at: data.job.completedAt,

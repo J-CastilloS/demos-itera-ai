@@ -136,7 +136,7 @@ exports.handler = async (event) => {
             Name: s3Key
           }
         },
-        MinConfidence: 70,
+        MinConfidence: 50, // Consistente con /upload
         Features: ['GENERAL_LABELS']
       }));
 
