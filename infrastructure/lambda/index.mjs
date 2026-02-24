@@ -133,7 +133,7 @@ Devuelve SOLO un objeto JSON válido con esta estructura:
 }`;
 
         const bedrockResponse = await bedrockClient.send(new InvokeModelCommand({
-          modelId: 'anthropic.claude-3-5-sonnet-20241022-v2:0',
+          modelId: 'anthropic.claude-3-sonnet-20240229-v1:0',
           body: JSON.stringify({
             anthropic_version: "bedrock-2023-05-31",
             max_tokens: 4000,
@@ -172,7 +172,7 @@ Devuelve SOLO un objeto JSON válido con esta estructura:
           notes: extractedData.notes,
           confidence: 0.95,
           processing_date: new Date().toISOString(),
-          extraction_method: 'textract+bedrock-sonnet'
+          extraction_method: 'textract+bedrock-claude3-sonnet'
         }
       };
 
