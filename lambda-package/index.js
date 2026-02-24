@@ -59,33 +59,46 @@ exports.handler = async (event) => {
       const { role } = body;
       console.log('Generando trayectoria para:', role);
       
-      const prompt = `Genera una trayectoria de capacitación para ${role}. MÁXIMO 400 palabras.
+      const prompt = `Genera una trayectoria de capacitación COMPLETA y DETALLADA para ${role}.
 
-Estructura EXACTA:
-TRAYECTORIA: ${role}
+Estructura EXACTA (usa EXACTAMENTE este formato):
 
-FASE 1: FUNDAMENTOS (duración)
-- Tema 1
-- Tema 2
-- Tema 3
+TRAYECTORIA DE CAPACITACIÓN: ${role}
 
-FASE 2: INTERMEDIO (duración)
-- Tema 1
-- Tema 2
-- Tema 3
+FASE 1: FUNDAMENTOS (2-3 meses)
+- [Tema específico 1 con detalles]
+- [Tema específico 2 con detalles]
+- [Tema específico 3 con detalles]
+- [Tema específico 4 con detalles]
+- [Herramientas y tecnologías específicas]
 
-FASE 3: AVANZADO (duración)
-- Tema 1
-- Tema 2
-- Tema 3
+FASE 2: INTERMEDIO (3-4 meses)
+- [Tema específico 1 con detalles]
+- [Tema específico 2 con detalles]
+- [Tema específico 3 con detalles]
+- [Tema específico 4 con detalles]
+- [Herramientas y tecnologías específicas]
 
-CERTIFICACIONES:
-- Certificación 1
-- Certificación 2
+FASE 3: AVANZADO (4-6 meses)
+- [Tema específico 1 con detalles]
+- [Tema específico 2 con detalles]
+- [Tema específico 3 con detalles]
+- [Tema específico 4 con detalles]
+- [Herramientas y tecnologías específicas]
 
-NO agregues texto adicional. Sé conciso y específico.`;
+CERTIFICACIONES RECOMENDADAS:
+- [Certificación específica 1 con proveedor]
+- [Certificación específica 2 con proveedor]
+- [Certificación específica 3 con proveedor]
+
+RECURSOS DE APRENDIZAJE:
+- [Recurso específico 1]
+- [Recurso específico 2]
+- [Recurso específico 3]
+
+Sé específico, técnico y completo. Incluye nombres reales de tecnologías, herramientas y certificaciones.`;
       
-      const trajectory = await callClaude(prompt, 1500);
+      const trajectory = await callClaude(prompt, 2500);
       
       const response = {
         statusCode: 200,
@@ -101,46 +114,55 @@ NO agregues texto adicional. Sé conciso y específico.`;
       const { role } = body;
       console.log('Generando proyectos para:', role);
       
-      const prompt = `Genera EXACTAMENTE 3 proyectos para ${role}. MÁXIMO 350 palabras total.
+      const prompt = `Genera EXACTAMENTE 3 proyectos prácticos COMPLETOS para ${role}.
 
-Formato ESTRICTO para cada proyecto:
+IMPORTANTE: Usa EXACTAMENTE este formato (incluyendo "PROYECTOS PRACTICOS:" al inicio):
 
-PROYECTO 1: [Nombre]
-Descripcion: [1 línea]
+PROYECTOS PRACTICOS: ${role}
+
+PROYECTO 1: [Nombre descriptivo del proyecto]
+Descripcion: [Descripción detallada de 2-3 líneas explicando qué se construirá]
 Objetivos:
-• [Objetivo 1]
-• [Objetivo 2]
-• [Objetivo 3]
-Stack Tecnologico: [Lista de tecnologías]
+• [Objetivo técnico específico 1]
+• [Objetivo técnico específico 2]
+• [Objetivo técnico específico 3]
+• [Objetivo técnico específico 4]
+Stack Tecnologico: [Lista completa de tecnologías, frameworks, bases de datos, etc.]
 Tiempo Estimado: [X semanas]
 Nivel: Basico
 ---
 
-PROYECTO 2: [Nombre]
-Descripcion: [1 línea]
+PROYECTO 2: [Nombre descriptivo del proyecto]
+Descripcion: [Descripción detallada de 2-3 líneas explicando qué se construirá]
 Objetivos:
-• [Objetivo 1]
-• [Objetivo 2]
-• [Objetivo 3]
-Stack Tecnologico: [Lista de tecnologías]
+• [Objetivo técnico específico 1]
+• [Objetivo técnico específico 2]
+• [Objetivo técnico específico 3]
+• [Objetivo técnico específico 4]
+Stack Tecnologico: [Lista completa de tecnologías, frameworks, bases de datos, etc.]
 Tiempo Estimado: [X semanas]
 Nivel: Intermedio
 ---
 
-PROYECTO 3: [Nombre]
-Descripcion: [1 línea]
+PROYECTO 3: [Nombre descriptivo del proyecto]
+Descripcion: [Descripción detallada de 2-3 líneas explicando qué se construirá]
 Objetivos:
-• [Objetivo 1]
-• [Objetivo 2]
-• [Objetivo 3]
-Stack Tecnologico: [Lista de tecnologías]
+• [Objetivo técnico específico 1]
+• [Objetivo técnico específico 2]
+• [Objetivo técnico específico 3]
+• [Objetivo técnico específico 4]
+Stack Tecnologico: [Lista completa de tecnologías, frameworks, bases de datos, etc.]
 Tiempo Estimado: [X semanas]
 Nivel: Avanzado
 ---
 
-NO agregues texto adicional. Sigue el formato EXACTAMENTE.`;
+CRÍTICO: 
+- Usa el símbolo • (bullet) para los objetivos
+- Incluye "---" después de cada proyecto
+- NO agregues texto antes de "PROYECTOS PRACTICOS:"
+- Sé específico con tecnologías reales`;
       
-      const projects = await callClaude(prompt, 1500);
+      const projects = await callClaude(prompt, 2000);
       
       return {
         statusCode: 200,
@@ -154,37 +176,56 @@ NO agregues texto adicional. Sigue el formato EXACTAMENTE.`;
       const { role } = body;
       console.log('Generando test para:', role);
       
-      const prompt = `Genera un test para ${role}. MÁXIMO 500 palabras.
+      const prompt = `Genera un test de competencias COMPLETO para ${role}.
 
-Formato ESTRICTO:
+Formato ESTRICTO (usa EXACTAMENTE este formato):
 
 TEST DE COMPETENCIAS: ${role}
 
 PARTE 1: Preguntas Tecnicas
 
-1. [Pregunta concisa]
-a) [Opción]
-b) [Opción]
-c) [Opción]
-d) [Opción]
+1. [Pregunta técnica específica y detallada]
+a) [Opción detallada]
+b) [Opción detallada]
+c) [Opción detallada]
+d) [Opción detallada]
 RESPUESTA_CORRECTA: a
 
-2. [Pregunta concisa]
-a) [Opción]
-b) [Opción]
-c) [Opción]
-d) [Opción]
+2. [Pregunta técnica específica y detallada]
+a) [Opción detallada]
+b) [Opción detallada]
+c) [Opción detallada]
+d) [Opción detallada]
 RESPUESTA_CORRECTA: b
 
-[Continúa hasta 5 preguntas]
+3. [Pregunta técnica específica y detallada]
+a) [Opción detallada]
+b) [Opción detallada]
+c) [Opción detallada]
+d) [Opción detallada]
+RESPUESTA_CORRECTA: c
+
+4. [Pregunta técnica específica y detallada]
+a) [Opción detallada]
+b) [Opción detallada]
+c) [Opción detallada]
+d) [Opción detallada]
+RESPUESTA_CORRECTA: d
+
+5. [Pregunta técnica específica y detallada]
+a) [Opción detallada]
+b) [Opción detallada]
+c) [Opción detallada]
+d) [Opción detallada]
+RESPUESTA_CORRECTA: a
 
 PARTE 2: Escenario Practico
 
-[Escenario técnico de 100-150 palabras que requiera resolver un problema específico]
+[Escenario técnico DETALLADO de 150-200 palabras que presente un problema real del rol. Incluye contexto, requisitos técnicos específicos, restricciones y objetivos claros. El escenario debe requerir conocimientos profundos para resolverlo.]
 
-NO agregues texto adicional. Sigue el formato EXACTAMENTE.`;
+CRÍTICO: Las preguntas deben ser técnicas, específicas y relevantes. El escenario debe ser realista y desafiante.`;
       
-      const test = await callClaude(prompt, 2000);
+      const test = await callClaude(prompt, 2500);
       
       return {
         statusCode: 200,
