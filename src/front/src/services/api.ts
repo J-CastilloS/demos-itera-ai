@@ -1,0 +1,318 @@
+import axios from 'axios'
+import { InvoiceDocument, InvoiceStatistics } from '../types'
+
+const API_BASE_URL = '/api'
+
+// Create axios instance with default config
+const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 30000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+})
+
+// Request interceptor for logging
+apiClient.interceptors.request.use(
+  (config) => {
+    console.log(`API Request: ${config.method?.toUpperCase()} ${config.url}`)
+    return config
+  },
+  (error) => {
+    console.error('API Request Error:', error)
+    return Promise.reject(error)
+  }
+)
+
+// Response interceptor for error handling
+apiClient.interceptors.response.use(
+  (response) => {
+    console.log(`API Response: ${response.status} ${response.config.url}`)
+    return response
+  },
+  (error) => {
+    console.error('API Response Error:', error.response?.data || error.message)
+    
+    // Handle common error scenarios
+    if (error.response?.status === 404) {
+      throw new Error('Resource not found')
+    } else if (error.response?.status === 500) {
+      throw new Error('Server error. Please try again later.')
+    } else if (error.code === 'ECONNABORTED') {
+      throw new Error('Request timeout. Please try again.')
+    } else if (!error.response) {
+      throw new Error('Network error. Please check your connection.')
+    }
+    
+    throw error
+  }
+)
+
+export class ApiService {
+  // Invoice operations
+  static async getInvoices(): Promise<InvoiceDocument[]> {
+    try {
+      const response = await apiClient.get('/invoices')
+      console.log('Raw invoices response:', response.data)
+      
+      // Handle the API response format: {success: true, data: [...]}
+      if (response.data.success && response.data.data) {
+        // Transform backend data to frontend format
+        return response.data.data.map((invoice: any) => this.transformInvoice(invoice))
+      }
+      
+      // Fallback to direct data if format is different
+      return response.data
+    } catch (error) {
+      console.error('Failed to fetch invoices:', error)
+      throw error
+    }
+  }
+
+  static async getInvoice(id: string): Promise<InvoiceDocument> {
+    try {
+      const response = await apiClient.get(`/invoices/${id}`)
+      console.log('Raw invoice response:', response.data)
+      
+      // Handle the API response format: {success: true, data: {...}}
+      if (response.data.success && response.data.data) {
+        return this.transformInvoice(response.data.data)
+      }
+      
+      // Fallback to direct data if format is different
+      return response.data
+    } catch (error) {
+      console.error(`Failed to fetch invoice ${id}:`, error)
+      throw error
+    }
+  }
+
+  // Transform backend invoice data to frontend format
+  private static transformInvoice(invoice: any): InvoiceDocument {
+    const transformed: InvoiceDocument = {
+      id: invoice.id,
+      filename: invoice.filename,
+      uploadDate: invoice.upload_date,
+      status: invoice.status,
+      errorMessage: invoice.error_message
+    }
+
+    // Transform processed data if available
+    if (invoice.processedData) {
+      transformed.processedData = this.transformProcessedData(invoice.processedData)
+    }
+
+    return transformed
+  }
+
+  // Transform backend processed data to frontend format
+  private static transformProcessedData(data: any) {
+    return {
+      id: data.id,
+      documentId: data.document_id,
+      vendor: {
+        name: data.vendor_name || '',
+        address: data.vendor_address || '',
+        taxId: data.vendor_tax_id,
+        phone: data.vendor_phone,
+        email: data.vendor_email
+      },
+      customer: {
+        name: data.customer_name || '',
+        address: data.customer_address || '',
+        taxId: data.customer_tax_id
+      },
+      invoiceNumber: data.invoice_number || '',
+      invoiceDate: data.invoice_date || '',
+      dueDate: data.due_date,
+      currency: data.currency || 'USD',
+      lineItems: (data.lineItems || []).map((item: any) => ({
+        description: item.description || '',
+        quantity: item.quantity || 1,
+        unitPrice: item.unit_price || 0,
+        totalPrice: item.total_price || 0,
+        taxRate: item.tax_rate
+      })),
+      subtotal: data.subtotal || 0,
+      taxAmount: data.tax_amount || 0,
+      discountAmount: data.discount_amount || 0,
+      totalAmount: data.total_amount || 0,
+      confidence: data.confidence || 0,
+      processingDate: data.processing_date || '',
+      extractionMethod: data.extraction_method || 'textract'
+    }
+  }
+
+  static async uploadInvoice(file: File): Promise<InvoiceDocument> {
+    try {
+      const formData = new FormData()
+      formData.append('invoice', file)  // Backend expects 'invoice' field name
+
+      const response = await apiClient.post<InvoiceDocument>('/invoices/upload', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+        timeout: 60000, // Extended timeout for file uploads
+      })
+
+      return response.data
+    } catch (error) {
+      console.error('Failed to upload invoice:', error)
+      throw error
+    }
+  }
+
+  static async uploadMultipleInvoices(files: File[]): Promise<{ success: InvoiceDocument[]; failed: { file: string; error: string }[] }> {
+    try {
+      const formData = new FormData()
+      files.forEach(file => {
+        formData.append('invoices', file)
+      })
+
+      const response = await apiClient.post('/invoices/upload-multiple', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+        timeout: 120000, // Extended timeout for multiple files
+      })
+
+      return response.data.data || response.data
+    } catch (error) {
+      console.error('Failed to upload invoices:', error)
+      throw error
+    }
+  }
+
+  static async deleteInvoice(id: string): Promise<void> {
+    try {
+      await apiClient.delete(`/invoices/${id}`)
+    } catch (error) {
+      console.error(`Failed to delete invoice ${id}:`, error)
+      throw error
+    }
+  }
+
+  // Statistics operations
+  static async getStatistics(): Promise<InvoiceStatistics> {
+    try {
+      const response = await apiClient.get('/statistics')
+      console.log('Raw API response:', response.data)
+      
+      // Handle the API response format: {success: true, data: {...}}
+      if (response.data.success && response.data.data) {
+        const backendData = response.data.data
+        
+        // Transform backend data to frontend format
+        const transformedData: InvoiceStatistics = {
+          totalInvoices: backendData.basic.totalInvoices,
+          totalAmount: backendData.basic.totalAmount,
+          averageAmount: backendData.basic.averageAmount,
+          topVendors: backendData.vendors.topByAmount.map((vendor: any) => ({
+            name: vendor.vendor_name,
+            invoiceCount: vendor.invoice_count,
+            totalAmount: vendor.total_amount
+          })),
+          monthlyTrends: backendData.timeBased.monthly.map((month: any) => ({
+            month: month.month,
+            totalAmount: month.total_amount,
+            invoiceCount: month.invoice_count
+          })),
+          currencyBreakdown: backendData.currencies.breakdown.map((currency: any) => ({
+            currency: currency.currency,
+            totalAmount: currency.total_amount,
+            invoiceCount: currency.invoice_count
+          })),
+          processingStats: {
+            averageProcessingTime: backendData.basic.averageProcessingTime,
+            successRate: backendData.processing.status.find((s: any) => s.status === 'completed')?.percentage / 100 || 0,
+            totalProcessed: backendData.basic.totalInvoices
+          }
+        }
+        
+        console.log('Transformed data:', transformedData)
+        return transformedData
+      }
+      
+      // Fallback to direct data if format is different
+      return response.data
+    } catch (error) {
+      console.error('Failed to fetch statistics:', error)
+      throw error
+    }
+  }
+
+  // Health check
+  static async healthCheck(): Promise<{ status: string; timestamp: string }> {
+    try {
+      const response = await apiClient.get('/health')
+      return response.data
+    } catch (error) {
+      console.error('Health check failed:', error)
+      throw error
+    }
+  }
+
+  // Real-time status polling
+  static async pollInvoiceStatus(id: string, onStatusUpdate: (invoice: InvoiceDocument) => void): Promise<() => void> {
+    let polling = true
+    
+    const poll = async () => {
+      while (polling) {
+        try {
+          const invoice = await this.getInvoice(id)
+          onStatusUpdate(invoice)
+          
+          // Stop polling if processing is complete
+          if (invoice.status === 'completed' || invoice.status === 'error') {
+            polling = false
+            break
+          }
+          
+          // Wait 2 seconds before next poll
+          await new Promise(resolve => setTimeout(resolve, 2000))
+        } catch (error) {
+          console.error('Error polling invoice status:', error)
+          // Continue polling on error, but wait longer
+          await new Promise(resolve => setTimeout(resolve, 5000))
+        }
+      }
+    }
+
+    // Start polling
+    poll()
+
+    // Return cleanup function
+    return () => {
+      polling = false
+    }
+  }
+
+  // Batch operations
+  static async getInvoicesByStatus(status: InvoiceDocument['status']): Promise<InvoiceDocument[]> {
+    try {
+      const response = await apiClient.get<InvoiceDocument[]>(`/invoices?status=${status}`)
+      return response.data
+    } catch (error) {
+      console.error(`Failed to fetch invoices with status ${status}:`, error)
+      throw error
+    }
+  }
+
+  static async reprocessInvoice(id: string): Promise<InvoiceDocument> {
+    try {
+      const response = await apiClient.post(`/invoices/${id}/reprocess`)
+      
+      // Handle the API response format: {success: true, data: {...}}
+      if (response.data.success && response.data.data) {
+        return this.transformInvoice(response.data.data)
+      }
+      
+      return response.data
+    } catch (error) {
+      console.error(`Failed to reprocess invoice ${id}:`, error)
+      throw error
+    }
+  }
+}
+
+export default ApiService

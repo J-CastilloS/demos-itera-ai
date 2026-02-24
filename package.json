@@ -1,0 +1,27 @@
+{
+  "name": "invoice-processing-system",
+  "version": "1.0.0",
+  "description": "Intelligent invoice processing system with AWS integration",
+  "private": true,
+  "scripts": {
+    "install:all": "npm install && cd src/back && npm install && cd ../front && npm install",
+    "dev:backend": "cd src/back && npm run dev",
+    "dev:frontend": "cd src/front && npm run dev",
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "build:backend": "cd src/back && npm run build",
+    "build:frontend": "cd src/front && npm run build",
+    "build": "npm run build:backend && npm run build:frontend",
+    "test:backend": "cd src/back && npm test",
+    "test:frontend": "cd src/front && npm test",
+    "test": "npm run test:backend && npm run test:frontend",
+    "start:backend": "cd src/back && npm start",
+    "start:frontend": "cd src/front && npm run preview",
+    "start": "concurrently \"npm run start:backend\" \"npm run start:frontend\""
+  },
+  "keywords": ["invoice", "processing", "aws", "textract", "bedrock", "react", "express"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
