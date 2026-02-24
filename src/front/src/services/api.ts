@@ -12,10 +12,10 @@ const apiClient = axios.create({
   },
 })
 
-// Request interceptor for logging
+// Request interceptor for logging (disabled in production)
 apiClient.interceptors.request.use(
   (config) => {
-    console.log(`API Request: ${config.method?.toUpperCase()} ${config.url}`)
+    // console.log(`API Request: ${config.method?.toUpperCase()} ${config.url}`)
     return config
   },
   (error) => {
@@ -27,7 +27,7 @@ apiClient.interceptors.request.use(
 // Response interceptor for error handling
 apiClient.interceptors.response.use(
   (response) => {
-    console.log(`API Response: ${response.status} ${response.config.url}`)
+    // console.log(`API Response: ${response.status} ${response.config.url}`)
     return response
   },
   (error) => {
@@ -57,7 +57,6 @@ export class ApiService {
   static async getInvoices(): Promise<InvoiceDocument[]> {
     try {
       const response = await apiClient.get('/api/invoices')
-      console.log('Raw invoices response:', response.data)
       
       // Handle the API response format: {success: true, data: [...]}
       if (response.data.success && response.data.data) {
@@ -76,7 +75,6 @@ export class ApiService {
   static async getInvoice(id: string): Promise<InvoiceDocument> {
     try {
       const response = await apiClient.get(`/api/invoices/${id}`)
-      console.log('Raw invoice response:', response.data)
       
       // Handle the API response format: {success: true, data: {...}}
       if (response.data.success && response.data.data) {
@@ -209,7 +207,6 @@ export class ApiService {
   static async getStatistics(): Promise<InvoiceStatistics> {
     try {
       const response = await apiClient.get('/api/statistics')
-      console.log('Raw API response:', response.data)
       
       // Handle the API response format: {success: true, data: {...}}
       if (response.data.success && response.data.data) {
@@ -242,7 +239,6 @@ export class ApiService {
           }
         }
         
-        console.log('Transformed data:', transformedData)
         return transformedData
       }
       
