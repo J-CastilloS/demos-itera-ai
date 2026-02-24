@@ -1,8 +1,13 @@
 $ErrorActionPreference = "Stop"
 
-$env:AWS_ACCESS_KEY_ID='AKIA6AZBQZVGKSQEP6PG'
-$env:AWS_SECRET_ACCESS_KEY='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'
-$env:AWS_REGION='us-east-1'
+# Cargar credenciales desde .env
+Get-Content "../../.env" | ForEach-Object {
+    if ($_ -match '^([^=]+)=(.*)$') {
+        [Environment]::SetEnvironmentVariable($matches[1], $matches[2])
+    }
+}
+
+$env:AWS_PAGER=''
 
 $REGION = "us-east-1"
 $FUNCTION_NAME = "invoice-processor-function"

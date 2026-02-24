@@ -37,11 +37,15 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 404) {
       throw new Error('Resource not found')
     } else if (error.response?.status === 500) {
-      throw new Error('Server error. Please try again later.')
+      const errorData = error.response?.data;
+      if (errorData?.details?.includes('Bedrock')) {
+        throw new Error('Acceso a Bedrock no habilitado. Por favor habilita Claude 3 Haiku en la consola de AWS Bedrock.');
+      }
+      throw new Error('Error del servidor. Por favor intenta de nuevo.');
     } else if (error.code === 'ECONNABORTED') {
-      throw new Error('Request timeout. Please try again.')
+      throw new Error('Tiempo de espera agotado. Por favor intenta de nuevo.')
     } else if (!error.response) {
-      throw new Error('Network error. Please check your connection.')
+      throw new Error('Error de red. Por favor verifica tu conexión.')
     }
     
     throw error
