@@ -52,7 +52,7 @@ export class ApiService {
   // Invoice operations
   static async getInvoices(): Promise<InvoiceDocument[]> {
     try {
-      const response = await apiClient.get('/invoices')
+      const response = await apiClient.get('/api/invoices')
       console.log('Raw invoices response:', response.data)
       
       // Handle the API response format: {success: true, data: [...]}
@@ -71,7 +71,7 @@ export class ApiService {
 
   static async getInvoice(id: string): Promise<InvoiceDocument> {
     try {
-      const response = await apiClient.get(`/invoices/${id}`)
+      const response = await apiClient.get(`/api/invoices/${id}`)
       console.log('Raw invoice response:', response.data)
       
       // Handle the API response format: {success: true, data: {...}}
@@ -153,7 +153,7 @@ export class ApiService {
         reader.readAsDataURL(file)
       })
 
-      const response = await apiClient.post('/invoices/upload', {
+      const response = await apiClient.post('/api/invoices/upload', {
         fileData,
         fileName: file.name
       }, {
@@ -178,7 +178,7 @@ export class ApiService {
         formData.append('invoices', file)
       })
 
-      const response = await apiClient.post('/invoices/upload-multiple', formData, {
+      const response = await apiClient.post('/api/invoices/upload-multiple', formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
@@ -194,7 +194,7 @@ export class ApiService {
 
   static async deleteInvoice(id: string): Promise<void> {
     try {
-      await apiClient.delete(`/invoices/${id}`)
+      await apiClient.delete(`/api/invoices/${id}`)
     } catch (error) {
       console.error(`Failed to delete invoice ${id}:`, error)
       throw error
@@ -204,7 +204,7 @@ export class ApiService {
   // Statistics operations
   static async getStatistics(): Promise<InvoiceStatistics> {
     try {
-      const response = await apiClient.get('/statistics')
+      const response = await apiClient.get('/api/statistics')
       console.log('Raw API response:', response.data)
       
       // Handle the API response format: {success: true, data: {...}}
@@ -299,7 +299,7 @@ export class ApiService {
   // Batch operations
   static async getInvoicesByStatus(status: InvoiceDocument['status']): Promise<InvoiceDocument[]> {
     try {
-      const response = await apiClient.get<InvoiceDocument[]>(`/invoices?status=${status}`)
+      const response = await apiClient.get<InvoiceDocument[]>(`/api/invoices?status=${status}`)
       return response.data
     } catch (error) {
       console.error(`Failed to fetch invoices with status ${status}:`, error)
@@ -309,7 +309,7 @@ export class ApiService {
 
   static async reprocessInvoice(id: string): Promise<InvoiceDocument> {
     try {
-      const response = await apiClient.post(`/invoices/${id}/reprocess`)
+      const response = await apiClient.post(`/api/invoices/${id}/reprocess`)
       
       // Handle the API response format: {success: true, data: {...}}
       if (response.data.success && response.data.data) {
