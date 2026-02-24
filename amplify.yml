@@ -1,10 +1,4 @@
 version: 1
-backend:
-  phases:
-    build:
-      commands:
-        - npm ci
-        - npm run build
 frontend:
   phases:
     preBuild:
@@ -12,9 +6,9 @@ frontend:
         - npm ci
     build:
       commands:
-        - echo "Building Node.js server app"
+        - echo "Static files ready"
   artifacts:
-    baseDirectory: .
+    baseDirectory: public
     files:
       - '**/*'
   cache:
