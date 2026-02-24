@@ -2,81 +2,29 @@
 
 Sistema serverless para procesamiento automático de facturas usando AWS Textract y Bedrock (Claude 3 Haiku).
 
-## Arquitectura
-
-```
-Frontend (React + Amplify) → Lambda Function URL → Textract + Bedrock
-```
+## Stack Tecnológico
 
 - **Frontend**: React 18 + TypeScript + Vite + Tailwind CSS
 - **Backend**: Lambda serverless (Node.js 20)
-- **Almacenamiento**: En memoria (sin base de datos)
-- **IA**: AWS Textract (OCR) + Bedrock (Claude 3 Haiku)
+- **Almacenamiento**: S3 + DynamoDB
+- **IA**: AWS Textract (OCR) + Bedrock (Claude 3 Sonnet)
 
-## Infraestructura AWS Desplegada
+## Arquitectura
 
-### Lambda Function
-- **Nombre**: `invoice-processor-function`
-- **ARN**: `arn:aws:lambda:us-east-1:963753594188:function:invoice-processor-function`
-- **URL**: `https://gulct2sx5sdcwl4kuwxdqbmmem0ewtyg.lambda-url.us-east-1.on.aws`
-- **Runtime**: Node.js 20
-- **Memoria**: 512 MB
-- **Timeout**: 60 segundos
-- **Tags**:
-  - Project: InvoiceProcessor
-  - Creator: JuanMa
-  - Purpose: Demo hecha por JuanMa para la site MX de IA
+![Arquitectura AWS](examples/arquitectura-aws-diagram.png)
 
-### DynamoDB Table
-- **Nombre**: `invoice-processor-table`
-- **ARN**: `arn:aws:dynamodb:us-east-1:963753594188:table/invoice-processor-table`
-- **Billing Mode**: PAY_PER_REQUEST (On-Demand)
-- **Key Schema**: id (String, HASH)
-- **Tags**:
-  - Project: InvoiceProcessor
-  - Creator: JuanMa
-  - Purpose: Demo hecha por JuanMa para la site MX de IA
+## Recursos AWS Desplegados
 
-### S3 Bucket
-- **Nombre**: `invoice-processor-files-963753594188`
-- **ARN**: `arn:aws:s3:::invoice-processor-files-963753594188`
-- **Región**: us-east-1
-- **Uso**: Almacenamiento de archivos PDF/imágenes de facturas
-- **Tags**:
-  - Project: InvoiceProcessor
-  - Creator: JuanMa
-  - Purpose: Demo hecha por JuanMa para la site MX de IA
+| Recurso | ID | Región |
+|---------|-----|--------|
+| Lambda Function | `invoice-processor-function` | us-east-1 |
+| Lambda Function URL | `https://gulct2sx5sdcwl4kuwxdqbmmem0ewtyg.lambda-url.us-east-1.on.aws` | us-east-1 |
+| DynamoDB Table | `invoice-processor-table` | us-east-1 |
+| S3 Bucket | `invoice-processor-files-963753594188` | us-east-1 |
+| IAM Role | `invoice-processor-lambda-role` | us-east-1 |
+| Bedrock Model | `anthropic.claude-3-sonnet-20240229-v1:0` | us-east-1 |
 
-### IAM Role
-- **Nombre**: `invoice-processor-lambda-role`
-- **ARN**: `arn:aws:iam::963753594188:role/invoice-processor-lambda-role`
-- **Permisos**:
-  - Lambda Basic Execution (CloudWatch Logs)
-  - Textract: AnalyzeDocument, DetectDocumentText
-  - Bedrock: InvokeModel (Claude 3 Sonnet)
-  - DynamoDB: PutItem, GetItem, Scan, DeleteItem
-  - S3: PutObject, GetObject, DeleteObject
-- **Tags**:
-  - Project: InvoiceProcessor
-  - Creator: JuanMa
-  - Purpose: Demo hecha por JuanMa para la site MX de IA
-
-### AWS Amplify App
-- **Nombre**: `invoice-processor-frontend`
-- **URL**: (Configurar después del despliegue)
-- **Framework**: React 18 + TypeScript + Vite
-- **Tags**:
-  - Project: InvoiceProcessor
-  - Creator: JuanMa
-  - Purpose: Demo hecha por JuanMa para la site MX de IA
-
-### Servicios de IA Utilizados
-- **AWS Textract**: Extracción de texto OCR de documentos
-- **AWS Bedrock**: Claude 3 Sonnet para análisis inteligente de facturas
-  - Model ID: `anthropic.claude-3-sonnet-20240229-v1:0`
-
-### Región
-- **AWS Region**: us-east-1 (N. Virginia)
+**Tag aplicado a todos los recursos**: `Purpose: Demo hecha por JuanMa para la site MX de IA`
 
 ## Desarrollo Local
 
