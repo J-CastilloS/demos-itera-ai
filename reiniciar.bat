@@ -1,6 +1,6 @@
 @echo off
 echo ========================================
-echo   REINICIANDO SERVIDOR THINCRS
+echo   REINICIANDO SERVIDOR SKILLPATH AI
 echo ========================================
 echo.
 

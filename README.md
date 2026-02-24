@@ -1,4 +1,4 @@
-# 🚀 Thincrs - Chatbot de Capacitación con IA
+# 🚀 SkillPath AI - Chatbot de Capacitación con IA
 
 Plataforma web de capacitación técnica que usa AWS Bedrock (Claude 3.5 Sonnet) para generar trayectorias personalizadas, proyectos prácticos y evaluaciones de competencias.
 
@@ -60,7 +60,7 @@ http://localhost:3000
 ## 📁 Estructura
 
 ```
-demo-thincrs/
+skillpath-ai/
 ├── public/
 │   ├── app.js          # Frontend (1334 líneas)
 │   ├── index.html      # UI
@@ -101,4 +101,4 @@ POST /api/validate-role         # Validar rol personalizado
 
 ---
 
-**Versión**: 1.0.0 | **Desarrollado para**: Thincrs
+**Versión**: 1.0.0 | **Desarrollado para**: SkillPath AI

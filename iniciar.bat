@@ -1,6 +1,6 @@
 @echo off
 echo ========================================
-echo   Thincrs AI - Chatbot de Capacitacion
+echo   SkillPath AI - Chatbot de Capacitacion
 echo ========================================
 echo.
 echo Iniciando aplicacion...

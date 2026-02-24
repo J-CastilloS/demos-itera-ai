@@ -1,4 +1,4 @@
-CAMBIOS REALIZADOS - Thincrs
+CAMBIOS REALIZADOS - SkillPath AI
 
 1. PROYECTOS - Reducidos objetivos y funcionalidades
    - Objetivos: 4 → 2 (máximo)

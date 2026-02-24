@@ -1,4 +1,4 @@
-# Changelog - Thincrs
+# Changelog - SkillPath AI
 
 ## [1.0.0] - 2026-02-03
 
@@ -28,7 +28,7 @@
 ### 📁 Estructura del Proyecto
 
 ```
-demo-thincrs/
+skillpath-ai/
 ├── public/
 │   ├── app.js          # Lógica del frontend
 │   ├── index.html      # Estructura HTML

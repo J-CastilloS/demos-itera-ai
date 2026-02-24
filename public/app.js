@@ -996,11 +996,10 @@ async function downloadTrainingPDF(role, buttonContainer) {
         doc.setFillColor(99, 102, 241);
         doc.rect(0, 0, pageWidth, 40, 'F');
         
-        // Logo/Titulo
-        doc.setTextColor(255, 255, 255);
+        // Título principal
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(24);
-        doc.text('THINCRS', margin, 18);
+        doc.text('SKILLPATH AI', margin, 18);
         
         doc.setFontSize(12);
         doc.setFont('helvetica', 'normal');
@@ -1146,10 +1145,10 @@ async function downloadTrainingPDF(role, buttonContainer) {
             doc.setFontSize(8);
             doc.setTextColor(150, 150, 150);
             doc.text(`Pagina ${i} de ${totalPages}`, pageWidth - margin - 20, pageHeight - 10);
-            doc.text('Thincrs - Tu plataforma de capacitacion', margin, pageHeight - 10);
+            doc.text('SkillPath AI - Tu plataforma de capacitacion', margin, pageHeight - 10);
         }
         
-        doc.save(`Thincrs_${role.replace(/\s+/g, '_')}.pdf`);
+        doc.save(`SkillPath_AI_${role.replace(/\s+/g, '_')}.pdf`);
         addMessage('✅ Material descargado como PDF.', 'bot');
         
         // Mostrar botones restantes
@@ -1325,7 +1324,7 @@ function downloadCVPDF(role) {
         doc.setFontSize(8);
         doc.setTextColor(150, 150, 150);
         doc.text(`Página ${i} de ${totalPages}`, pageWidth - margin - 20, pageHeight - 8);
-        doc.text('Generado por Thincrs', margin, pageHeight - 8);
+        doc.text('Generado por SkillPath AI', margin, pageHeight - 8);
     }
     
     doc.save(`CV_${role.replace(/\s+/g, '_')}.pdf`);
