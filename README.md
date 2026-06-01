@@ -4,11 +4,11 @@
 
 Asistente inteligente de capacitación técnica que genera trayectorias de aprendizaje personalizadas, proyectos prácticos, tests de competencias y recomendaciones de CV usando AWS Bedrock (Claude 3.5 Sonnet).
 
-## 🚀 Demo en Vivo
+## Demo en Vivo
 
 **URL:** https://demo-asistente-capacitacion.d23cgxbjapz4ov.amplifyapp.com
 
-## 🔑 IDs de Servicios AWS
+## IDs de Servicios AWS
 
 ### AWS Amplify
 - **App ID:** `d23cgxbjapz4ov`
@@ -41,19 +41,19 @@ Asistente inteligente de capacitación técnica que genera trayectorias de apren
 - **Log Group:** `/aws/lambda/skillpath-ai-backend`
 - **Region:** `us-east-1`
 
-## ✨ Características
+## Características
 
-- 🎯 **Trayectorias Personalizadas**: Genera planes de capacitación específicos por rol técnico
-- 🚀 **Proyectos Prácticos**: 3 proyectos progresivos (Básico → Intermedio → Avanzado)
-- 📝 **Tests de Competencias**: Evaluación técnica con preguntas y escenarios prácticos
-- 📄 **Alineación de CV**: Recomendaciones para optimizar tu CV según el rol objetivo
-- 📥 **Exportación PDF**: Descarga tu trayectoria de capacitación en PDF
+- **Trayectorias Personalizadas**: Genera planes de capacitación específicos por rol técnico
+- **Proyectos Prácticos**: 3 proyectos progresivos (Básico → Intermedio → Avanzado)
+- **Tests de Competencias**: Evaluación técnica con preguntas y escenarios prácticos
+- **Alineación de CV**: Recomendaciones para optimizar tu CV según el rol objetivo
+- **Exportación PDF**: Descarga tu trayectoria de capacitación en PDF
 
-## 🏗️ Arquitectura
+## Arquitectura
 
 ![Arquitectura SkillPath AI](docs/skillpath-ai-architecture.png)
 
-## �️ Stack Tecnológico
+## Stack Tecnológico
 
 ### Frontend
 - HTML5, CSS3, JavaScript (Vanilla)
@@ -73,7 +73,7 @@ Asistente inteligente de capacitación técnica que genera trayectorias de apren
 - CloudWatch Logs (monitoreo)
 - GitHub (control de versiones)
 
-## � Estructura del Proyecto
+## Estructura del Proyecto
 
 ```
 .
@@ -91,7 +91,7 @@ Asistente inteligente de capacitación técnica que genera trayectorias de apren
 └── README.md                 # Este archivo
 ```
 
-## 🚀 Despliegue
+## Despliegue
 
 ### Prerrequisitos
 - Cuenta de AWS con acceso a Bedrock
@@ -156,20 +156,47 @@ const API_CONFIG = {
 # Amplify detectará automáticamente amplify.yml
 ```
 
-## 🔧 Desarrollo Local
+## Desarrollo Local
+
+### Opción 1: Servidor Python (Recomendado - No requiere Node.js)
+
+```bash
+# Ejecutar servidor de desarrollo
+python3 server.py
+
+# La aplicación estará disponible en http://localhost:8000
+```
+
+### Opción 2: Servidor Node.js (Requiere Node.js instalado)
 
 ```bash
 # Instalar dependencias
-cd lambda-package
 npm install
 
-# El frontend se puede servir con cualquier servidor HTTP
-# Por ejemplo, con Python:
-cd public
-python -m http.server 8000
+# Ejecutar servidor de desarrollo
+npm start
+
+# La aplicación estará disponible en http://localhost:8000
 ```
 
-## 📊 Costos Estimados
+### Opción 3: Cualquier servidor HTTP estático
+
+```bash
+# Con Python (alternativa)
+cd public
+python3 -m http.server 8000
+
+# Con PHP
+cd public
+php -S localhost:8000
+
+# Con npx (si tienes Node.js)
+npx serve public -p 8000
+```
+
+**Nota**: El frontend es completamente estático y se conecta al backend Lambda desplegado en AWS. No es necesario ejecutar el backend localmente para desarrollo del frontend.
+
+## Costos Estimados
 
 - **AWS Lambda**: ~$0.20/millón de invocaciones
 - **Amazon Bedrock (Claude 3.5 Sonnet)**: 
@@ -178,14 +205,14 @@ python -m http.server 8000
 - **AWS Amplify**: $0.01 por GB servido + $0.01 por minuto de build
 - **Estimado mensual (1000 usuarios)**: ~$5-10 USD
 
-## 🎯 Casos de Uso
+## Casos de Uso
 
 1. **Profesionales en Transición**: Planificar cambio de carrera técnica
 2. **Estudiantes**: Crear roadmap de aprendizaje estructurado
 3. **Empresas**: Capacitar equipos en nuevas tecnologías
 4. **Freelancers**: Identificar gaps de conocimiento y certificaciones
 
-## 🔐 Seguridad
+## Seguridad
 
 - Lambda Function URL con CORS configurado
 - Sin autenticación (demo pública)
@@ -193,7 +220,7 @@ python -m http.server 8000
 - Logs en CloudWatch para auditoría
 - Sin almacenamiento de datos personales
 
-## 📈 Mejoras Futuras
+## Mejoras Futuras
 
 - [ ] Autenticación con AWS Cognito
 - [ ] Base de datos DynamoDB para guardar trayectorias
@@ -202,21 +229,21 @@ python -m http.server 8000
 - [ ] Sistema de recomendaciones basado en tendencias del mercado
 - [ ] API REST con API Gateway para mejor control
 
-## 🤝 Contribuciones
+## Contribuciones
 
 Este es un proyecto de demostración. Para sugerencias o mejoras, contacta a JuanMa.
 
-## 📝 Licencia
+## Licencia
 
 Proyecto de demostración para ItERA De IA. Todos los derechos reservados.
 
-## 👤 Autor
+## Autor
 
 **JuanMa**
 - Demo para: ItERA De IA
 - GitHub: [@juancastillo-cpu](https://github.com/juancastillo-cpu)
 
-## 🙏 Agradecimientos
+## Agradecimientos
 
 - AWS Bedrock por el acceso a Claude 3.5 Sonnet
 - Anthropic por el modelo Claude
