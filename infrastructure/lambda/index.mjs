@@ -467,8 +467,12 @@ export const handler = async (event) => {
       }));
       const invoices = result.Items || [];
       
+      // Calculate success rate based on status
+      const completedInvoices = invoices.filter(inv => inv.status === 'completed');
+      const successRate = invoices.length > 0 ? completedInvoices.length / invoices.length : 0;
+      
       const byVendor = {};
-      invoices.forEach(inv => {
+      completedInvoices.forEach(inv => {
         const vendor = inv.processedData?.vendor_name || 'Unknown';
         if (!byVendor[vendor]) {
           byVendor[vendor] = { vendor_name: vendor, invoice_count: 0, total_amount: 0 };
@@ -480,9 +484,10 @@ export const handler = async (event) => {
       const stats = {
         basic: {
           totalInvoices: invoices.length,
-          totalAmount: invoices.reduce((sum, inv) => sum + (parseFloat(inv.processedData?.total_amount) || 0), 0),
-          averageAmount: invoices.length > 0 ? invoices.reduce((sum, inv) => sum + (parseFloat(inv.processedData?.total_amount) || 0), 0) / invoices.length : 0,
-          averageProcessingTime: 2.5
+          totalAmount: completedInvoices.reduce((sum, inv) => sum + (parseFloat(inv.processedData?.total_amount) || 0), 0),
+          averageAmount: completedInvoices.length > 0 ? completedInvoices.reduce((sum, inv) => sum + (parseFloat(inv.processedData?.total_amount) || 0), 0) / completedInvoices.length : 0,
+          averageProcessingTime: 2.5,
+          successRate: successRate
         },
         vendors: {
           topByAmount: Object.values(byVendor).sort((a, b) => b.total_amount - a.total_amount).slice(0, 5)
@@ -491,10 +496,10 @@ export const handler = async (event) => {
           monthly: []
         },
         currencies: {
-          breakdown: [{ currency: 'USD', total_amount: invoices.reduce((sum, inv) => sum + (parseFloat(inv.processedData?.total_amount) || 0), 0), invoice_count: invoices.length }]
+          breakdown: [{ currency: 'USD', total_amount: completedInvoices.reduce((sum, inv) => sum + (parseFloat(inv.processedData?.total_amount) || 0), 0), invoice_count: completedInvoices.length }]
         },
         processing: {
-          status: [{ status: 'completed', percentage: 100 }]
+          status: [{ status: 'completed', percentage: successRate * 100 }]
         }
       };
 

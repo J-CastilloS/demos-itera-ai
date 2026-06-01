@@ -199,7 +199,7 @@ const StatisticsDashboard: React.FC = () => {
       currencyBreakdown,
       processingStats: {
         averageProcessingTime: 2.5, // Mock value
-        successRate: validInvoices.length / invoiceList.length,
+        successRate: invoiceList.length > 0 ? validInvoices.length / invoiceList.length : 0,
         totalProcessed: invoiceList.length
       }
     }
