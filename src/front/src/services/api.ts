@@ -19,7 +19,7 @@ apiClient.interceptors.request.use(
     return config
   },
   (error) => {
-    console.error('API Request Error:', error)
+    // Silently handle request errors
     return Promise.reject(error)
   }
 )
@@ -31,7 +31,10 @@ apiClient.interceptors.response.use(
     return response
   },
   (error) => {
-    console.error('API Response Error:', error.response?.data || error.message)
+    // Only log non-404 errors to avoid cluttering console with preview errors
+    if (error.response?.status !== 404) {
+      console.error('API Response Error:', error.response?.data || error.message)
+    }
     
     // Handle common error scenarios
     if (error.response?.status === 404) {
@@ -217,8 +220,8 @@ export class ApiService {
       }
       
       throw new Error('Preview not available')
-    } catch (error) {
-      console.error(`Failed to fetch invoice preview ${id}:`, error)
+    } catch (error: any) {
+      // Silently handle preview errors - they're not critical
       throw error
     }
   }

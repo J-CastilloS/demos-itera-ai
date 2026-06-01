@@ -85,7 +85,7 @@ async function processInvoiceFile(buffer, fileName, fileDataBase64, invoiceId) {
   }
 
   const bedrockResponse = await bedrockClient.send(new InvokeModelCommand({
-    modelId: 'anthropic.claude-3-sonnet-20240229-v1:0',
+    modelId: 'us.anthropic.claude-haiku-4-5-20251001-v1:0',
     body: JSON.stringify({
       anthropic_version: "bedrock-2023-05-31",
       max_tokens: 4000,
@@ -98,17 +98,24 @@ async function processInvoiceFile(buffer, fileName, fileDataBase64, invoiceId) {
   const extractedData = JSON.parse(responseBody.content[0].text.match(/\{[\s\S]*\}/)?.[0] || '{}');
 
   // Validate that it's actually an invoice
-  const hasVendor = extractedData.vendorName && extractedData.vendorName.trim() !== '' && extractedData.vendorName !== 'string';
+  const hasVendor = extractedData.vendorName && extractedData.vendorName.trim() !== '' && extractedData.vendorName !== 'string' && extractedData.vendorName.toLowerCase() !== 'n/a';
+  const hasCustomer = extractedData.customerName && extractedData.customerName.trim() !== '' && extractedData.customerName !== 'string' && extractedData.customerName.toLowerCase() !== 'n/a';
   const hasTotal = extractedData.total && parseFloat(extractedData.total) > 0;
-  const hasItems = extractedData.items && extractedData.items.length > 0;
-  const hasInvoiceNumber = extractedData.invoiceNumber && extractedData.invoiceNumber !== 'string';
+  const hasItems = extractedData.items && extractedData.items.length > 0 && extractedData.items.some(item => item.description && item.description !== 'string');
+  const hasInvoiceNumber = extractedData.invoiceNumber && extractedData.invoiceNumber !== 'string' && extractedData.invoiceNumber.toLowerCase() !== 'n/a';
+  const hasInvoiceDate = extractedData.invoiceDate && extractedData.invoiceDate !== 'string' && extractedData.invoiceDate.toLowerCase() !== 'n/a';
   
-  // At least 2 of these conditions must be true
-  const validConditions = [hasVendor, hasTotal, hasItems, hasInvoiceNumber].filter(Boolean).length;
+  // Check for keywords that indicate it's NOT an invoice (diagrams, architecture, etc.)
+  const textLower = extractedText.toLowerCase();
+  const nonInvoiceKeywords = ['architecture', 'arquitectura', 'diagram', 'diagrama', 'aws', 'lambda', 'dynamodb', 's3', 'textract', 'bedrock', 'cloudformation', 'vpc', 'subnet', 'route', 'gateway'];
+  const hasNonInvoiceKeywords = nonInvoiceKeywords.some(keyword => textLower.includes(keyword));
   
-  if (validConditions < 2) {
+  // At least 3 of the invoice conditions must be true AND no architecture keywords
+  const validConditions = [hasVendor, hasCustomer, hasTotal, hasItems, hasInvoiceNumber, hasInvoiceDate].filter(Boolean).length;
+  
+  if (validConditions < 3 || hasNonInvoiceKeywords) {
     // Don't delete the file - keep it for preview
-    const error = new Error('El documento no parece ser una factura válida. Debe contener al menos: proveedor, monto total, items o número de factura.');
+    const error = new Error('El documento no parece ser una factura válida. Debe contener información típica de facturas como proveedor, cliente, monto total, items, número y fecha de factura.');
     error.s3Key = s3Key; // Pass s3Key so we can save it
     throw error;
   }
@@ -139,7 +146,7 @@ async function processInvoiceFile(buffer, fileName, fileDataBase64, invoiceId) {
     notes: extractedData.notes,
     confidence: 0.95,
     processing_date: new Date().toISOString(),
-    extraction_method: 'textract+bedrock-claude3-sonnet',
+    extraction_method: 'textract+bedrock-claude-haiku-4.5',
     s3_key: s3Key  // Store S3 key instead of file data
   };
 }
@@ -372,7 +379,7 @@ export const handler = async (event) => {
           body: JSON.stringify({ 
             error: error.message || 'Error processing invoice',
             details: error.name === 'AccessDeniedException' 
-              ? 'Acceso a Bedrock denegado. El modelo Claude 3.5 Sonnet requiere aprobación la primera vez que se usa. Intenta invocar el modelo desde la consola de Bedrock primero.' 
+              ? 'Acceso a Bedrock denegado. El modelo Claude Haiku 4.5 requiere aprobación. Ve a la consola de Bedrock y habilita el modelo.' 
               : undefined
           })
         };
@@ -382,65 +389,75 @@ export const handler = async (event) => {
     // Get invoice preview (returns presigned URL for S3 object or base64 data for legacy)
     if (path.match(/^\/api\/invoices\/[^/]+\/preview$/) && method === 'GET') {
       const id = path.split('/')[3];
-      const result = await docClient.send(new GetCommand({
-        TableName: TABLE_NAME,
-        Key: { id }
-      }));
       
-      if (!result.Item) {
-        return {
-          statusCode: 404,
-          headers,
-          body: JSON.stringify({ error: 'Invoice not found' })
-        };
-      }
+      try {
+        const result = await docClient.send(new GetCommand({
+          TableName: TABLE_NAME,
+          Key: { id }
+        }));
+        
+        if (!result.Item) {
+          return {
+            statusCode: 404,
+            headers,
+            body: JSON.stringify({ success: false, error: 'Invoice not found' })
+          };
+        }
 
-      // Check if it has S3 key (new format)
-      if (result.Item.processedData?.s3_key) {
-        try {
-          // Generate presigned URL (valid for 1 hour)
-          const command = new GetObjectCommand({
-            Bucket: BUCKET_NAME,
-            Key: result.Item.processedData.s3_key
-          });
-          const presignedUrl = await getSignedUrl(s3Client, command, { expiresIn: 3600 });
-          
+        // Check if it has S3 key (new format)
+        if (result.Item.processedData?.s3_key) {
+          try {
+            // Generate presigned URL (valid for 1 hour)
+            const command = new GetObjectCommand({
+              Bucket: BUCKET_NAME,
+              Key: result.Item.processedData.s3_key
+            });
+            const presignedUrl = await getSignedUrl(s3Client, command, { expiresIn: 3600 });
+            
+            return {
+              statusCode: 200,
+              headers,
+              body: JSON.stringify({ 
+                success: true, 
+                data: presignedUrl 
+              })
+            };
+          } catch (s3Error) {
+            console.error('Error generating presigned URL:', s3Error);
+            return {
+              statusCode: 404,
+              headers,
+              body: JSON.stringify({ success: false, error: 'Preview not available' })
+            };
+          }
+        }
+        
+        // Check if it has base64 data (legacy format)
+        if (result.Item.processedData?.original_file) {
           return {
             statusCode: 200,
             headers,
             body: JSON.stringify({ 
               success: true, 
-              data: presignedUrl 
+              data: result.Item.processedData.original_file 
             })
           };
-        } catch (s3Error) {
-          console.error('Error generating presigned URL:', s3Error);
-          return {
-            statusCode: 404,
-            headers,
-            body: JSON.stringify({ error: 'Preview not available' })
-          };
         }
-      }
-      
-      // Check if it has base64 data (legacy format)
-      if (result.Item.processedData?.original_file) {
+        
+        // No preview available
         return {
-          statusCode: 200,
+          statusCode: 404,
           headers,
-          body: JSON.stringify({ 
-            success: true, 
-            data: result.Item.processedData.original_file 
-          })
+          body: JSON.stringify({ success: false, error: 'Preview not available' })
+        };
+      } catch (error) {
+        console.error('Error fetching preview:', error);
+        return {
+          statusCode: 500,
+          headers,
+          body: JSON.stringify({ success: false, error: 'Error fetching preview' })
         };
       }
-      
-      // No preview available
-      return {
-        statusCode: 404,
-        headers,
-        body: JSON.stringify({ error: 'Preview not available' })
-      };
     }
 
     // Statistics

@@ -65,8 +65,8 @@ const InvoiceDetail: React.FC = () => {
       const preview = await ApiService.getInvoicePreview(invoiceId)
       setPreviewData(preview)
     } catch (err) {
-      console.error('Error loading preview:', err)
-      // Don't show error, just don't display preview
+      // Silently hide preview section if not available
+      setShowPreview(false)
     } finally {
       setLoadingPreview(false)
     }
@@ -292,7 +292,7 @@ const InvoiceDetail: React.FC = () => {
           <span className={getStatusBadge(invoice.status)}>
             {getStatusLabel(invoice.status)}
           </span>
-          {previewData && (
+          {(previewData || loadingPreview) && (
             <button
               onClick={() => setShowPreview(!showPreview)}
               className="btn-secondary"
@@ -338,14 +338,14 @@ const InvoiceDetail: React.FC = () => {
       </div>
 
       {/* Document Preview */}
-      {showPreview && previewData && (
+      {showPreview && (
         <div className="card">
           <h3 className="text-lg font-medium text-gray-900 mb-4">Vista Previa del Documento</h3>
           {loadingPreview ? (
             <div className="flex justify-center items-center h-64">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
             </div>
-          ) : (
+          ) : previewData ? (
             <div className="border rounded-lg overflow-auto bg-gray-100" style={{ maxHeight: '800px' }}>
               {invoice.filename.toLowerCase().endsWith('.pdf') ? (
                 <iframe
@@ -353,6 +353,7 @@ const InvoiceDetail: React.FC = () => {
                   title="Vista previa de la factura"
                   className="w-full"
                   style={{ minHeight: '800px', border: 'none' }}
+                  onError={() => setShowPreview(false)}
                 />
               ) : (
                 <img
@@ -360,8 +361,16 @@ const InvoiceDetail: React.FC = () => {
                   alt="Vista previa de la factura"
                   className="w-full h-auto"
                   style={{ maxWidth: '100%', height: 'auto' }}
+                  onError={() => setShowPreview(false)}
                 />
               )}
+            </div>
+          ) : (
+            <div className="text-center py-8 text-gray-500">
+              <svg className="w-16 h-16 mx-auto mb-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <p>Vista previa no disponible</p>
             </div>
           )}
         </div>
@@ -442,7 +451,7 @@ const InvoiceDetail: React.FC = () => {
       )}
 
       {/* AI Summary for errors */}
-      {invoice.status === 'error' && (
+      {invoice.status === 'error' && invoice.errorMessage && (
         <div className="card bg-gradient-to-r from-red-50 to-orange-50 border-l-4 border-red-400">
           <div className="flex items-start gap-3">
             <div className="flex-shrink-0">
@@ -453,7 +462,7 @@ const InvoiceDetail: React.FC = () => {
             <div>
               <h3 className="text-lg font-medium text-gray-900 mb-2">Análisis de IA</h3>
               <p className="text-gray-700 leading-relaxed">
-                Se procesó un documento de factura por un monto total de 0,00 US$. Nota: no se logró identificar claramente al proveedor ni al cliente en este documento.
+                {invoice.errorMessage}
               </p>
             </div>
           </div>
