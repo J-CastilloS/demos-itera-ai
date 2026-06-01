@@ -9,11 +9,13 @@ const Footer: React.FC = () => {
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           {/* Logo y Branding */}
           <div className="flex items-center gap-4">
-            <img 
-              src="/itera-logo.png" 
-              alt="Itera Logo" 
-              className="h-12 w-auto bg-white p-2 rounded-lg"
-            />
+            <div className="bg-white p-2 rounded-lg">
+              <img 
+                src="/itera-logo.png" 
+                alt="Itera Logo" 
+                className="h-10 w-auto"
+              />
+            </div>
             <div className="border-l border-slate-600 pl-4">
               <h3 className="text-lg font-bold bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">
                 Procesador de Facturas IA
