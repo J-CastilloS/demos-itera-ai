@@ -27,7 +27,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
               />
               <div className="flex-shrink-0 flex items-center">
                 <h1 className="text-xl font-semibold text-gray-900">
-                  Sistema de Procesamiento de Facturas
+                  Procesamiento de Facturas Inteligente
                 </h1>
               </div>
               <div className="hidden sm:ml-6 sm:flex sm:space-x-8">
