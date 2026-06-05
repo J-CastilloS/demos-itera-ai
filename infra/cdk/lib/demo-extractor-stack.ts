@@ -36,7 +36,21 @@ export class DemoExtractorInteligenteStack extends cdk.Stack {
 
     bucket.grantReadWrite(fn);
     table.grantReadWriteData(fn);
-    fn.addToRolePolicy(new iam.PolicyStatement({ actions: ['textract:*', 'bedrock:InvokeModel', 'rekognition:DetectText'], resources: ['*'] }));
+    fn.addToRolePolicy(new iam.PolicyStatement({
+      actions: [
+        // Sync APIs (single-page PDFs / images)
+        'textract:AnalyzeDocument',
+        'textract:DetectDocumentText',
+        // Async APIs (multi-page and scanned PDFs via OCR)
+        'textract:StartDocumentTextDetection',
+        'textract:GetDocumentTextDetection',
+        'textract:StartDocumentAnalysis',
+        'textract:GetDocumentAnalysis',
+        'bedrock:InvokeModel',
+        'rekognition:DetectText',
+      ],
+      resources: ['*'],
+    }));
 
     const url = fn.addFunctionUrl({ authType: lambda.FunctionUrlAuthType.NONE, cors: { allowedOrigins: ['*'] } });
 

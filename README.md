@@ -43,12 +43,13 @@ Tags aplicados a todos los recursos:
 
 - Carga drag & drop de facturas (PDF, PNG, JPG), individual o múltiple
 - Procesamiento automático con Textract + Bedrock
-- Extracción de texto en cascada con cinco métodos de respaldo para máxima compatibilidad de PDF:
+- Extracción de texto en cascada con métodos de respaldo para máxima compatibilidad de PDF:
   1. Textract AnalyzeDocument (FORMS + TABLES)
   2. Textract DetectDocumentText (solo texto)
   3. Textract DetectDocumentText basado en S3
-  4. Rekognition DetectText
-  5. Extracción directa de texto del PDF con `pdf-parse`
+  4. Para PDF: Textract asíncrono (StartDocumentTextDetection), que soporta PDF multipágina y escaneados (OCR)
+  5. Para imágenes: Rekognition DetectText
+  6. Último recurso para PDF con capa de texto: extracción directa con `pdf-parse`
 - Validación inteligente de documentos para detectar archivos que no son facturas
 - Extracción de datos:
   - Información del proveedor y cliente

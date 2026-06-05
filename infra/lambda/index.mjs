@@ -1,4 +1,4 @@
-import { TextractClient, AnalyzeDocumentCommand, DetectDocumentTextCommand } from "@aws-sdk/client-textract";
+import { TextractClient, AnalyzeDocumentCommand, DetectDocumentTextCommand, StartDocumentTextDetectionCommand, GetDocumentTextDetectionCommand } from "@aws-sdk/client-textract";
 import { RekognitionClient, DetectTextCommand } from "@aws-sdk/client-rekognition";
 import { BedrockRuntimeClient, InvokeModelCommand } from "@aws-sdk/client-bedrock-runtime";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
@@ -48,6 +48,67 @@ async function extractTextDirectlyFromPdf(pdfBuffer) {
     console.error('❌ Error en extracción directa:', error.message);
     throw error;
   }
+}
+
+/**
+ * Process a PDF asynchronously with Textract (StartDocumentTextDetection).
+ * This is the ONLY Textract path that supports multi-page PDFs and scanned
+ * (image-based) PDFs via OCR. The synchronous AnalyzeDocument/DetectDocumentText
+ * APIs only accept single-page PDFs, which is the most common cause of the
+ * "incompatible PDF" false positive.
+ */
+async function extractTextWithAsyncTextract(s3Key) {
+  console.log(`🔄 Iniciando Textract asíncrono (multipágina/escaneado) para ${s3Key}...`);
+
+  const start = await textractClient.send(new StartDocumentTextDetectionCommand({
+    DocumentLocation: {
+      S3Object: { Bucket: BUCKET_NAME, Name: s3Key }
+    }
+  }));
+
+  const jobId = start.JobId;
+  console.log(`   JobId: ${jobId}`);
+
+  // Poll until the job finishes. Lambda timeout is 300s; we cap polling well below that.
+  const maxAttempts = 40; // ~40 * 3s = 120s max
+  const delayMs = 3000;
+  let status = 'IN_PROGRESS';
+  let firstPage;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, delayMs));
+
+    firstPage = await textractClient.send(new GetDocumentTextDetectionCommand({ JobId: jobId }));
+    status = firstPage.JobStatus;
+    console.log(`   Intento ${attempt + 1}: estado=${status}`);
+
+    if (status === 'SUCCEEDED' || status === 'FAILED' || status === 'PARTIAL_SUCCESS') {
+      break;
+    }
+  }
+
+  if (status === 'FAILED') {
+    throw new Error(`Textract asíncrono falló: ${firstPage.StatusMessage || 'sin detalle'}`);
+  }
+  if (status === 'IN_PROGRESS') {
+    throw new Error('Textract asíncrono no terminó dentro del tiempo de espera');
+  }
+
+  // Collect all blocks across all paginated result pages.
+  let blocks = firstPage.Blocks || [];
+  let nextToken = firstPage.NextToken;
+
+  while (nextToken) {
+    const nextResult = await textractClient.send(new GetDocumentTextDetectionCommand({
+      JobId: jobId,
+      NextToken: nextToken
+    }));
+    blocks = blocks.concat(nextResult.Blocks || []);
+    nextToken = nextResult.NextToken;
+  }
+
+  console.log(`✅ Textract asíncrono completado: ${blocks.length} bloques`);
+  return { Blocks: blocks };
 }
 
 const BEDROCK_PROMPT = (extractedText) => `Analiza esta factura y extrae la información en formato JSON.
@@ -116,6 +177,7 @@ async function processInvoiceFile(buffer, fileName, fileDataBase64, invoiceId) {
   let usedFallback = false;
   let usedS3Method = false;
   let usedPdfConversion = false;
+  let usedAsyncTextract = false;
   
   try {
     console.log('Attempting AnalyzeDocument with FORMS and TABLES...');
@@ -126,8 +188,14 @@ async function processInvoiceFile(buffer, fileName, fileDataBase64, invoiceId) {
   } catch (textractError) {
     console.error('AnalyzeDocument error:', textractError);
     
-    // If format is unsupported, try the simpler DetectDocumentText
-    if (textractError.name === 'UnsupportedDocumentException' || textractError.message?.includes('unsupported document format')) {
+    // Sync Textract APIs only support single-page PDFs and have tight size
+    // limits. Multi-page or larger PDFs raise UnsupportedDocumentException or
+    // DocumentTooLargeException — both should fall through to the async path.
+    if (
+      textractError.name === 'UnsupportedDocumentException' ||
+      textractError.name === 'DocumentTooLargeException' ||
+      textractError.message?.includes('unsupported document format')
+    ) {
       console.log('Falling back to DetectDocumentText (simpler text extraction)...');
       try {
         textractResult = await textractClient.send(new DetectDocumentTextCommand({
@@ -153,46 +221,26 @@ async function processInvoiceFile(buffer, fileName, fileDataBase64, invoiceId) {
           console.log('S3-based processing successful!');
         } catch (s3Error) {
           console.error('S3-based Textract also failed:', s3Error);
-          
-          // Try Rekognition (works with images from PDFs sometimes)
-          console.log('Attempting Rekognition text detection...');
-          try {
-            const rekognitionResult = await rekognitionClient.send(new DetectTextCommand({
-              Image: {
-                S3Object: {
-                  Bucket: BUCKET_NAME,
-                  Name: s3Key
-                }
-              }
-            }));
-            
-            // Convert Rekognition format to Textract-like format
-            textractResult = {
-              Blocks: rekognitionResult.TextDetections
-                ?.filter(detection => detection.Type === 'LINE')
-                .map(detection => ({
-                  BlockType: 'LINE',
-                  Text: detection.DetectedText,
-                  Confidence: detection.Confidence
-                })) || []
-            };
-            
-            console.log('✅ Rekognition processing successful!');
-            usedS3Method = true;
-          } catch (rekognitionError) {
-            console.error('Rekognition also failed:', rekognitionError);
-            
-            // ÚLTIMO RECURSO: Extracción directa de texto del PDF
-            if (fileName.toLowerCase().endsWith('.pdf')) {
+
+          // For PDFs, the sync APIs commonly fail on multi-page or scanned files.
+          // Try ASYNC Textract, which supports multi-page + OCR. This resolves the
+          // most frequent "incompatible PDF" false positive.
+          if (fileName.toLowerCase().endsWith('.pdf')) {
+            try {
+              textractResult = await extractTextWithAsyncTextract(s3Key);
+              usedAsyncTextract = true;
+              console.log('✅ Async Textract processing successful!');
+            } catch (asyncError) {
+              console.error('Async Textract failed:', asyncError);
+              // Last resort for text-based PDFs: direct extraction with pdf-parse.
               console.log('🔄 ÚLTIMO RECURSO: Extracción directa de texto del PDF...');
               try {
                 textractResult = await extractTextDirectlyFromPdf(buffer);
                 usedPdfConversion = true;
                 console.log('✅ Extracción directa completada!');
-                
               } catch (conversionError) {
                 console.error('Extracción directa falló:', conversionError);
-                const error = new Error(`El PDF es incompatible con todos los métodos disponibles (Textract AnalyzeDocument, DetectDocumentText, S3-based, Rekognition, y extracción directa). SOLUCIONES RECOMENDADAS:
+                const error = new Error(`El PDF es incompatible con todos los métodos disponibles (Textract AnalyzeDocument, DetectDocumentText, S3-based, Textract asíncrono, y extracción directa). SOLUCIONES RECOMENDADAS:
 
 1. Abre el PDF en Preview (Mac) o Adobe Acrobat Reader
 2. Ve a "Archivo" → "Exportar como PDF..." (NO "Guardar como")
@@ -206,7 +254,35 @@ ALTERNATIVAS:
                 error.s3Key = s3Key;
                 throw error;
               }
-            } else {
+            }
+          } else {
+            // Images: Rekognition is the right fallback (it does not accept PDFs).
+            console.log('Attempting Rekognition text detection...');
+            try {
+              const rekognitionResult = await rekognitionClient.send(new DetectTextCommand({
+                Image: {
+                  S3Object: {
+                    Bucket: BUCKET_NAME,
+                    Name: s3Key
+                  }
+                }
+              }));
+
+              // Convert Rekognition format to Textract-like format
+              textractResult = {
+                Blocks: rekognitionResult.TextDetections
+                  ?.filter(detection => detection.Type === 'LINE')
+                  .map(detection => ({
+                    BlockType: 'LINE',
+                    Text: detection.DetectedText,
+                    Confidence: detection.Confidence
+                  })) || []
+              };
+
+              console.log('✅ Rekognition processing successful!');
+              usedS3Method = true;
+            } catch (rekognitionError) {
+              console.error('Rekognition also failed:', rekognitionError);
               const error = new Error('El formato del archivo no es compatible con ningún método de extracción de AWS.');
               error.s3Key = s3Key;
               throw error;
@@ -233,6 +309,9 @@ ALTERNATIVAS:
   }
   if (usedPdfConversion) {
     console.log('⚠️ Used direct PDF text extraction - bypassed Textract format limitations');
+  }
+  if (usedAsyncTextract) {
+    console.log('⚠️ Used async Textract - processed multi-page/scanned PDF via OCR');
   }
 
   // Extract data with Bedrock
