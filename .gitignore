@@ -19,8 +19,12 @@ build/
 Thumbs.db
 
 # Lambda
-infrastructure/lambda/node_modules/
-infrastructure/lambda/function.zip
+infra/lambda/node_modules/
+infra/lambda/function.zip
+
+# CDK
+infra/cdk/node_modules/
+infra/cdk/cdk.out/
 
 # Logs
 *.log

@@ -17,6 +17,7 @@ const FileUpload: React.FC<FileUploadProps> = ({ onUploadSuccess }) => {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [uploadResults, setUploadResults] = useState<UploadResult[]>([])
+  const [progress, setProgress] = useState<{ completed: number; total: number } | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const supportedTypes = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg']
@@ -67,8 +68,11 @@ const FileUpload: React.FC<FileUploadProps> = ({ onUploadSuccess }) => {
         await ApiService.uploadInvoice(validFiles[0])
         setSuccess(`Archivo "${validFiles[0].name}" subido exitosamente y está siendo procesado.`)
       } else {
-        // Subida múltiple
-        const result = await ApiService.uploadMultipleInvoices(validFiles)
+        // Subida múltiple (archivo por archivo con concurrencia limitada)
+        setProgress({ completed: 0, total: validFiles.length })
+        const result = await ApiService.uploadMultipleInvoices(validFiles, (completed, total) => {
+          setProgress({ completed, total })
+        })
         
         const results: UploadResult[] = [
           ...result.success.map(inv => ({ filename: inv.filename || 'archivo', success: true })),
@@ -101,6 +105,7 @@ const FileUpload: React.FC<FileUploadProps> = ({ onUploadSuccess }) => {
       setError(err instanceof Error ? err.message : 'Error al subir los archivos. Por favor intenta de nuevo.')
     } finally {
       setUploading(false)
+      setProgress(null)
       if (fileInputRef.current) {
         fileInputRef.current.value = ''
       }
@@ -165,7 +170,19 @@ const FileUpload: React.FC<FileUploadProps> = ({ onUploadSuccess }) => {
           {uploading ? (
             <div className="space-y-4">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-              <p className="text-sm text-gray-600">Subiendo archivo(s)...</p>
+              <p className="text-sm text-gray-600">
+                {progress
+                  ? `Procesando ${progress.completed} de ${progress.total} archivo(s)...`
+                  : 'Subiendo archivo(s)...'}
+              </p>
+              {progress && (
+                <div className="w-full max-w-xs mx-auto bg-gray-200 rounded-full h-2">
+                  <div
+                    className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                    style={{ width: `${(progress.completed / progress.total) * 100}%` }}
+                  ></div>
+                </div>
+              )}
             </div>
           ) : (
             <div className="space-y-4">

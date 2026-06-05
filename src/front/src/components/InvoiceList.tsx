@@ -10,6 +10,9 @@ const InvoiceList: React.FC = () => {
   const [filter, setFilter] = useState<'all' | 'pending' | 'processing' | 'completed' | 'error'>('all')
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [bulkDeleting, setBulkDeleting] = useState(false)
+  const [showBulkConfirm, setShowBulkConfirm] = useState(false)
 
   useEffect(() => {
     fetchInvoices()
@@ -43,6 +46,15 @@ const InvoiceList: React.FC = () => {
   const filteredInvoices = invoices.filter(invoice => 
     filter === 'all' || invoice.status === filter
   )
+
+  // Clear selection whenever the active filter changes
+  useEffect(() => {
+    setSelectedIds(new Set())
+    setShowBulkConfirm(false)
+  }, [filter])
+
+  const allVisibleSelected = filteredInvoices.length > 0 && filteredInvoices.every(inv => selectedIds.has(inv.id))
+  const someVisibleSelected = filteredInvoices.some(inv => selectedIds.has(inv.id))
 
   const getStatusBadge = (status: InvoiceDocument['status']) => {
     const baseClasses = 'px-2 py-1 text-xs font-medium rounded-full'
@@ -89,6 +101,61 @@ const InvoiceList: React.FC = () => {
     e.preventDefault()
     e.stopPropagation()
     setDeleteConfirm(null)
+  }
+
+  const toggleSelect = (id: string, e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setSelectedIds(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+      return next
+    })
+  }
+
+  const toggleSelectAll = () => {
+    setSelectedIds(prev => {
+      // If every visible invoice is already selected, clear the selection
+      const allSelected = filteredInvoices.length > 0 && filteredInvoices.every(inv => prev.has(inv.id))
+      if (allSelected) {
+        return new Set()
+      }
+      return new Set(filteredInvoices.map(inv => inv.id))
+    })
+  }
+
+  const clearSelection = () => {
+    setSelectedIds(new Set())
+    setShowBulkConfirm(false)
+  }
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return
+
+    try {
+      setBulkDeleting(true)
+      setError(null)
+      const ids = Array.from(selectedIds)
+      const result = await ApiService.deleteMultipleInvoices(ids)
+
+      const deletedSet = new Set(result.deleted)
+      setInvoices(prev => prev.filter(inv => !deletedSet.has(inv.id)))
+
+      if (result.failed.length > 0) {
+        setError(`No se pudieron eliminar ${result.failed.length} de ${ids.length} factura(s).`)
+      }
+
+      setSelectedIds(new Set())
+      setShowBulkConfirm(false)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al eliminar las facturas')
+    } finally {
+      setBulkDeleting(false)
+    }
   }
 
   const getProcessingTime = (invoice: InvoiceDocument) => {
@@ -180,13 +247,87 @@ const InvoiceList: React.FC = () => {
         </div>
       ) : (
         <div className="bg-white shadow overflow-hidden sm:rounded-md">
+          {/* Selection toolbar */}
+          <div className="flex items-center justify-between px-4 py-3 sm:px-6 border-b border-gray-200 bg-gray-50">
+            <label className="flex items-center gap-2 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={allVisibleSelected}
+                ref={el => {
+                  if (el) el.indeterminate = someVisibleSelected && !allVisibleSelected
+                }}
+                onChange={toggleSelectAll}
+                className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              />
+              <span className="text-sm font-medium text-gray-700">
+                {selectedIds.size > 0
+                  ? `${selectedIds.size} seleccionada(s)`
+                  : 'Seleccionar todas'}
+              </span>
+            </label>
+
+            {selectedIds.size > 0 && (
+              <div className="flex items-center gap-2">
+                {showBulkConfirm ? (
+                  <>
+                    <span className="text-sm text-gray-600">
+                      ¿Eliminar {selectedIds.size} factura(s)?
+                    </span>
+                    <button
+                      onClick={handleBulkDelete}
+                      disabled={bulkDeleting}
+                      className="px-3 py-1.5 text-sm bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors disabled:opacity-50"
+                    >
+                      {bulkDeleting ? 'Eliminando...' : 'Confirmar'}
+                    </button>
+                    <button
+                      onClick={() => setShowBulkConfirm(false)}
+                      disabled={bulkDeleting}
+                      className="btn-secondary py-1.5 px-3 text-sm"
+                    >
+                      Cancelar
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      onClick={clearSelection}
+                      className="btn-secondary py-1.5 px-3 text-sm"
+                    >
+                      Limpiar
+                    </button>
+                    <button
+                      onClick={() => setShowBulkConfirm(true)}
+                      className="px-3 py-1.5 text-sm bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors inline-flex items-center gap-1.5"
+                    >
+                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                      Eliminar seleccionadas
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
           <ul className="divide-y divide-gray-200">
             {filteredInvoices.map((invoice) => (
               <li key={invoice.id}>
-                <Link
-                  to={`/invoices/${invoice.id}`}
-                  className="block hover:bg-gray-50 px-4 py-4 sm:px-6"
-                >
+                <div className="flex items-center hover:bg-gray-50">
+                  <div className="pl-4 sm:pl-6 flex-shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.has(invoice.id)}
+                      onChange={() => {}}
+                      onClick={(e) => toggleSelect(invoice.id, e)}
+                      className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                    />
+                  </div>
+                  <Link
+                    to={`/invoices/${invoice.id}`}
+                    className="block flex-1 px-4 py-4 sm:px-6"
+                  >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center">
                       <div className="flex-shrink-0">
@@ -282,7 +423,8 @@ const InvoiceList: React.FC = () => {
                       Error: {invoice.errorMessage}
                     </div>
                   )}
-                </Link>
+                  </Link>
+                </div>
               </li>
             ))}
           </ul>

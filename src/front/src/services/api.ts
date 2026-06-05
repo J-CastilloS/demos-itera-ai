@@ -176,39 +176,45 @@ export class ApiService {
     }
   }
 
-  static async uploadMultipleInvoices(files: File[]): Promise<{ success: InvoiceDocument[]; failed: { file: string; error: string }[] }> {
-    try {
-      // Convert files to base64
-      const filesData = await Promise.all(
-        files.map(async (file) => {
-          const fileData = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader()
-            reader.onload = () => resolve(reader.result as string)
-            reader.onerror = reject
-            reader.readAsDataURL(file)
+  static async uploadMultipleInvoices(
+    files: File[],
+    onProgress?: (completed: number, total: number) => void
+  ): Promise<{ success: InvoiceDocument[]; failed: { file: string; error: string }[] }> {
+    // Upload files individually with limited concurrency to stay under the
+    // Lambda Function URL 6MB per-request limit. Sending all files in a single
+    // POST caused 413 (Request Entity Too Large) + CORS errors.
+    const CONCURRENCY = 3
+    const success: InvoiceDocument[] = []
+    const failed: { file: string; error: string }[] = []
+    let completed = 0
+
+    const queue = [...files]
+
+    const worker = async () => {
+      while (queue.length > 0) {
+        const file = queue.shift()
+        if (!file) break
+
+        try {
+          const invoice = await this.uploadInvoice(file)
+          success.push(invoice)
+        } catch (error) {
+          failed.push({
+            file: file.name,
+            error: error instanceof Error ? error.message : 'Error desconocido'
           })
-          return { name: file.name, data: fileData }
-        })
-      )
-
-      const response = await apiClient.post('/api/invoices/upload-multiple', {
-        files: filesData
-      }, {
-        timeout: 120000,
-      })
-
-      if (response.data.success && response.data.data) {
-        return {
-          success: response.data.data.success.map((inv: any) => this.transformInvoice(inv)),
-          failed: response.data.data.failed || []
+        } finally {
+          completed++
+          if (onProgress) onProgress(completed, files.length)
         }
       }
-
-      return response.data.data || { success: [], failed: [] }
-    } catch (error) {
-      console.error('Failed to upload invoices:', error)
-      throw error
     }
+
+    // Run up to CONCURRENCY workers in parallel
+    const workers = Array.from({ length: Math.min(CONCURRENCY, files.length) }, () => worker())
+    await Promise.all(workers)
+
+    return { success, failed }
   }
 
   static async getInvoicePreview(id: string): Promise<string> {
@@ -233,6 +239,44 @@ export class ApiService {
       console.error(`Failed to delete invoice ${id}:`, error)
       throw error
     }
+  }
+
+  static async deleteMultipleInvoices(
+    ids: string[],
+    onProgress?: (completed: number, total: number) => void
+  ): Promise<{ deleted: string[]; failed: { id: string; error: string }[] }> {
+    // Delete with limited concurrency to avoid overwhelming the Lambda
+    const CONCURRENCY = 3
+    const deleted: string[] = []
+    const failed: { id: string; error: string }[] = []
+    let completed = 0
+
+    const queue = [...ids]
+
+    const worker = async () => {
+      while (queue.length > 0) {
+        const id = queue.shift()
+        if (!id) break
+
+        try {
+          await this.deleteInvoice(id)
+          deleted.push(id)
+        } catch (error) {
+          failed.push({
+            id,
+            error: error instanceof Error ? error.message : 'Error desconocido'
+          })
+        } finally {
+          completed++
+          if (onProgress) onProgress(completed, ids.length)
+        }
+      }
+    }
+
+    const workers = Array.from({ length: Math.min(CONCURRENCY, ids.length) }, () => worker())
+    await Promise.all(workers)
+
+    return { deleted, failed }
   }
 
   // Statistics operations

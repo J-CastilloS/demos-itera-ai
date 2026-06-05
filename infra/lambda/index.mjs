@@ -1,11 +1,14 @@
-import { TextractClient, AnalyzeDocumentCommand } from "@aws-sdk/client-textract";
+import { TextractClient, AnalyzeDocumentCommand, DetectDocumentTextCommand } from "@aws-sdk/client-textract";
+import { RekognitionClient, DetectTextCommand } from "@aws-sdk/client-rekognition";
 import { BedrockRuntimeClient, InvokeModelCommand } from "@aws-sdk/client-bedrock-runtime";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, PutCommand, GetCommand, ScanCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import pdfParse from 'pdf-parse';
 
 const textractClient = new TextractClient({});
+const rekognitionClient = new RekognitionClient({});
 const bedrockClient = new BedrockRuntimeClient({ region: "us-east-1" });
 const s3Client = new S3Client({});
 
@@ -13,6 +16,39 @@ const dynamoClient = new DynamoDBClient({});
 const docClient = DynamoDBDocumentClient.from(dynamoClient);
 const TABLE_NAME = process.env.TABLE_NAME;
 const BUCKET_NAME = process.env.BUCKET_NAME;
+
+/**
+ * Try to extract text directly from PDF using pdf-parse
+ * This works for text-based PDFs that Textract might reject for format issues
+ */
+async function extractTextDirectlyFromPdf(pdfBuffer) {
+  try {
+    console.log(`🔍 Intentando extracción directa de texto del PDF...`);
+    
+    const data = await pdfParse(pdfBuffer);
+    
+    console.log(`✅ Texto extraído directamente: ${data.text.length} caracteres`);
+    console.log(`   Páginas: ${data.numpages}`);
+    
+    if (data.text && data.text.length > 100) {
+      // Convert to Textract-like format
+      const lines = data.text.split('\n').filter(line => line.trim().length > 0);
+      const blocks = lines.map(line => ({
+        BlockType: 'LINE',
+        Text: line.trim(),
+        Confidence: 99
+      }));
+      
+      return { Blocks: blocks };
+    }
+    
+    throw new Error('PDF no contiene suficiente texto extraíble');
+    
+  } catch (error) {
+    console.error('❌ Error en extracción directa:', error.message);
+    throw error;
+  }
+}
 
 const BEDROCK_PROMPT = (extractedText) => `Analiza esta factura y extrae la información en formato JSON.
 
@@ -65,11 +101,139 @@ async function processInvoiceFile(buffer, fileName, fileDataBase64, invoiceId) {
     ContentType: fileName.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg'
   }));
 
-  // Process with Textract
-  const textractResult = await textractClient.send(new AnalyzeDocumentCommand({
-    Document: { Bytes: buffer },
-    FeatureTypes: ['FORMS', 'TABLES']
-  }));
+  // Validate file size (Textract limits: 5MB for sync, 10MB for image)
+  const fileSizeMB = buffer.length / (1024 * 1024);
+  console.log(`Processing file: ${fileName}, Size: ${fileSizeMB.toFixed(2)}MB`);
+  
+  if (fileSizeMB > 10) {
+    const error = new Error(`El archivo es demasiado grande (${fileSizeMB.toFixed(2)}MB). El límite es 10MB.`);
+    error.s3Key = s3Key;
+    throw error;
+  }
+
+  // Process with Textract - try AnalyzeDocument first, fallback to DetectDocumentText, then S3-based processing
+  let textractResult;
+  let usedFallback = false;
+  let usedS3Method = false;
+  let usedPdfConversion = false;
+  
+  try {
+    console.log('Attempting AnalyzeDocument with FORMS and TABLES...');
+    textractResult = await textractClient.send(new AnalyzeDocumentCommand({
+      Document: { Bytes: buffer },
+      FeatureTypes: ['FORMS', 'TABLES']
+    }));
+  } catch (textractError) {
+    console.error('AnalyzeDocument error:', textractError);
+    
+    // If format is unsupported, try the simpler DetectDocumentText
+    if (textractError.name === 'UnsupportedDocumentException' || textractError.message?.includes('unsupported document format')) {
+      console.log('Falling back to DetectDocumentText (simpler text extraction)...');
+      try {
+        textractResult = await textractClient.send(new DetectDocumentTextCommand({
+          Document: { Bytes: buffer }
+        }));
+        usedFallback = true;
+        console.log('Fallback successful!');
+      } catch (fallbackError) {
+        console.error('DetectDocumentText also failed:', fallbackError);
+        
+        // Try using S3 reference instead of Bytes
+        console.log('Attempting S3-based Textract processing...');
+        try {
+          textractResult = await textractClient.send(new DetectDocumentTextCommand({
+            Document: { 
+              S3Object: {
+                Bucket: BUCKET_NAME,
+                Name: s3Key
+              }
+            }
+          }));
+          usedS3Method = true;
+          console.log('S3-based processing successful!');
+        } catch (s3Error) {
+          console.error('S3-based Textract also failed:', s3Error);
+          
+          // Try Rekognition (works with images from PDFs sometimes)
+          console.log('Attempting Rekognition text detection...');
+          try {
+            const rekognitionResult = await rekognitionClient.send(new DetectTextCommand({
+              Image: {
+                S3Object: {
+                  Bucket: BUCKET_NAME,
+                  Name: s3Key
+                }
+              }
+            }));
+            
+            // Convert Rekognition format to Textract-like format
+            textractResult = {
+              Blocks: rekognitionResult.TextDetections
+                ?.filter(detection => detection.Type === 'LINE')
+                .map(detection => ({
+                  BlockType: 'LINE',
+                  Text: detection.DetectedText,
+                  Confidence: detection.Confidence
+                })) || []
+            };
+            
+            console.log('✅ Rekognition processing successful!');
+            usedS3Method = true;
+          } catch (rekognitionError) {
+            console.error('Rekognition also failed:', rekognitionError);
+            
+            // ÚLTIMO RECURSO: Extracción directa de texto del PDF
+            if (fileName.toLowerCase().endsWith('.pdf')) {
+              console.log('🔄 ÚLTIMO RECURSO: Extracción directa de texto del PDF...');
+              try {
+                textractResult = await extractTextDirectlyFromPdf(buffer);
+                usedPdfConversion = true;
+                console.log('✅ Extracción directa completada!');
+                
+              } catch (conversionError) {
+                console.error('Extracción directa falló:', conversionError);
+                const error = new Error(`El PDF es incompatible con todos los métodos disponibles (Textract AnalyzeDocument, DetectDocumentText, S3-based, Rekognition, y extracción directa). SOLUCIONES RECOMENDADAS:
+
+1. Abre el PDF en Preview (Mac) o Adobe Acrobat Reader
+2. Ve a "Archivo" → "Exportar como PDF..." (NO "Guardar como")
+3. Guarda con un nuevo nombre
+4. Intenta subirlo de nuevo
+
+ALTERNATIVAS:
+- Si es un PDF escaneado: Toma screenshots de alta calidad y súbelos como PNG/JPG
+- Si el PDF tiene contraseña/seguridad: Elimínala antes de subir
+- Si sigue fallando: Puede estar corrupto, intenta repararlo con https://www.ilovepdf.com/repair-pdf`);
+                error.s3Key = s3Key;
+                throw error;
+              }
+            } else {
+              const error = new Error('El formato del archivo no es compatible con ningún método de extracción de AWS.');
+              error.s3Key = s3Key;
+              throw error;
+            }
+          }
+        }
+      }
+    } else if (textractError.name === 'InvalidParameterException') {
+      const error = new Error('El documento está corrupto o tiene un formato inválido.');
+      error.s3Key = s3Key;
+      throw error;
+    } else {
+      // Re-throw with s3Key for other errors
+      textractError.s3Key = s3Key;
+      throw textractError;
+    }
+  }
+  
+  if (usedFallback) {
+    console.log('⚠️ Used fallback method - some structure info may be missing');
+  }
+  if (usedS3Method) {
+    console.log('⚠️ Used S3-based method - processing from S3 storage');
+  }
+  if (usedPdfConversion) {
+    console.log('⚠️ Used direct PDF text extraction - bypassed Textract format limitations');
+  }
 
   // Extract data with Bedrock
   const extractedText = textractResult.Blocks
@@ -104,16 +268,26 @@ async function processInvoiceFile(buffer, fileName, fileDataBase64, invoiceId) {
   const hasItems = extractedData.items && extractedData.items.length > 0 && extractedData.items.some(item => item.description && item.description !== 'string');
   const hasInvoiceNumber = extractedData.invoiceNumber && extractedData.invoiceNumber !== 'string' && extractedData.invoiceNumber.toLowerCase() !== 'n/a';
   const hasInvoiceDate = extractedData.invoiceDate && extractedData.invoiceDate !== 'string' && extractedData.invoiceDate.toLowerCase() !== 'n/a';
-  
-  // Check for keywords that indicate it's NOT an invoice (diagrams, architecture, etc.)
+  const hasSubtotal = extractedData.subtotal && parseFloat(extractedData.subtotal) > 0;
+  const hasTax = extractedData.tax && parseFloat(extractedData.tax) > 0;
+
+  // Count how many invoice fields were successfully extracted
+  const validConditions = [hasVendor, hasCustomer, hasTotal, hasItems, hasInvoiceNumber, hasInvoiceDate, hasSubtotal, hasTax].filter(Boolean).length;
+
+  console.log(`📊 Validación de factura: ${validConditions} campos detectados`, {
+    hasVendor, hasCustomer, hasTotal, hasItems, hasInvoiceNumber, hasInvoiceDate, hasSubtotal, hasTax
+  });
+
+  // Detect architecture/diagram documents (NOT invoices) - requires MULTIPLE specific matches
+  // Use word boundaries to avoid false positives (e.g. "gateway" inside an address)
   const textLower = extractedText.toLowerCase();
-  const nonInvoiceKeywords = ['architecture', 'arquitectura', 'diagram', 'diagrama', 'aws', 'lambda', 'dynamodb', 's3', 'textract', 'bedrock', 'cloudformation', 'vpc', 'subnet', 'route', 'gateway'];
-  const hasNonInvoiceKeywords = nonInvoiceKeywords.some(keyword => textLower.includes(keyword));
-  
-  // At least 3 of the invoice conditions must be true AND no architecture keywords
-  const validConditions = [hasVendor, hasCustomer, hasTotal, hasItems, hasInvoiceNumber, hasInvoiceDate].filter(Boolean).length;
-  
-  if (validConditions < 3 || hasNonInvoiceKeywords) {
+  const architectureKeywords = ['architecture diagram', 'arquitectura aws', 'cloudformation', 'vpc subnet', 'lambda function', 'dynamodb', 'api gateway', 'route 53', 'availability zone'];
+  const architectureMatches = architectureKeywords.filter(keyword => textLower.includes(keyword)).length;
+  const looksLikeArchitecture = architectureMatches >= 2;
+
+  // An invoice needs at least 2 valid fields. Architecture docs need 2+ specific tech matches to be rejected.
+  if (validConditions < 2 || looksLikeArchitecture) {
+    console.log(`❌ Rechazado: validConditions=${validConditions}, looksLikeArchitecture=${looksLikeArchitecture} (${architectureMatches} matches)`);
     // Don't delete the file - keep it for preview
     const error = new Error('El documento no parece ser una factura válida. Debe contener información típica de facturas como proveedor, cliente, monto total, items, número y fecha de factura.');
     error.s3Key = s3Key; // Pass s3Key so we can save it
