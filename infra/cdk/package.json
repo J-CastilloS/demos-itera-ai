@@ -6,6 +6,7 @@
     "destroy": "cdk destroy"
   },
   "devDependencies": {
+    "@types/node": "^25.9.1",
     "aws-cdk": "^2.100.0",
     "typescript": "^5.0.0"
   },
