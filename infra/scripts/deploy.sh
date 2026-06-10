@@ -27,7 +27,7 @@ aws s3api head-bucket --bucket "$ASSET_BUCKET" --region "$REGION" 2>/dev/null ||
     --output json > /dev/null
 aws s3api put-bucket-tagging \
   --bucket "$ASSET_BUCKET" \
-  --tagging 'TagSet=[{Key=created_by,Value=JuanMa},{Key=project,Value=Sandbox QuickSuite Embedded for Web Applications}]' 2>/dev/null || true
+  --tagging 'TagSet=[{Key=proyecto,Value=Sandbox QuickSuite Embedded for Web Applications},{Key=cliente,Value=AWS/Itera},{Key=arquitecto,Value=Juan Castillo},{Key=PM,Value=Xiomara Valencia},{Key=Aprobador,Value=Daniela Guevara}]' 2>/dev/null || true
 
 echo "=== 4/5  Subiendo Lambda a S3 ==="
 aws s3 cp /tmp/embed-url-lambda.zip \
@@ -43,7 +43,12 @@ aws cloudformation deploy \
   --stack-name "$STACK_NAME" \
   --capabilities CAPABILITY_NAMED_IAM \
   --region "$REGION" \
-  --tags created_by=JuanMa project="Sandbox QuickSuite Embedded for Web Applications"
+  --tags \
+    proyecto="Sandbox QuickSuite Embedded for Web Applications" \
+    cliente="AWS/Itera" \
+    arquitecto="Juan Castillo" \
+    PM="Xiomara Valencia" \
+    Aprobador="Daniela Guevara"
 
 echo ""
 echo "=== Stack desplegado. Outputs: ==="

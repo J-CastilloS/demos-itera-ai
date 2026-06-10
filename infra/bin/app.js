@@ -17,5 +17,8 @@ new RedshiftStack(app, 'RedshiftStack', {
 });
 
 // Tags globales en todos los recursos que soportan etiquetado.
-cdk.Tags.of(app).add('created_by', 'JuanMa');
-cdk.Tags.of(app).add('project', 'Sandbox QuickSuite Embedded for Web Applications');
+cdk.Tags.of(app).add('proyecto',    'Sandbox QuickSuite Embedded for Web Applications');
+cdk.Tags.of(app).add('cliente',     'AWS/Itera');
+cdk.Tags.of(app).add('arquitecto',  'Juan Castillo');
+cdk.Tags.of(app).add('PM',          'Xiomara Valencia');
+cdk.Tags.of(app).add('Aprobador',   'Daniela Guevara');

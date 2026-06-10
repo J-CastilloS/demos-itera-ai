@@ -212,10 +212,13 @@ aws lambda update-function-configuration \
 
 ## Tags aplicados a todos los recursos
 
-| Tag          | Valor                                                      |
-|--------------|------------------------------------------------------------|
-| `created_by` | `JuanMa`                                                   |
-| `project`    | `Sandbox QuickSuite Embedded for Web Applications`         |
+| Tag           | Valor                                                      |
+|---------------|------------------------------------------------------------|
+| `proyecto`    | `Sandbox QuickSuite Embedded for Web Applications`         |
+| `cliente`     | `AWS/Itera`                                                |
+| `arquitecto`  | `Juan Castillo`                                            |
+| `PM`          | `Xiomara Valencia`                                         |
+| `Aprobador`   | `Daniela Guevara`                                          |
 
 ---
 
