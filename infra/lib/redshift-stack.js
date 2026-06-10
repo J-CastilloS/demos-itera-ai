@@ -138,8 +138,7 @@ class RedshiftStack extends Stack {
         QS_REGION:          REGION,
         QS_DASHBOARD_ID:    'sandbox-quicksuite-sales-dashboard',
         QS_USER_ARN:        `arn:aws:quicksight:${REGION}:${ACCOUNT_ID}:user/default/SoporteItera/juan.castillo@iteraprocess.com`,
-        // QS_ALLOWED_DOMAINS se actualiza post-deploy con el dominio de Amplify.
-        QS_ALLOWED_DOMAINS: 'https://main.AMPLIFY_DOMAIN_PLACEHOLDER.amplifyapp.com'
+        QS_ALLOWED_DOMAINS: 'https://main.d1eb8zqm6l3dlh.amplifyapp.com,https://demo-sandbox-quicksuite-embedded.d1eb8zqm6l3dlh.amplifyapp.com,http://localhost:3001'
       }
     });
 

@@ -4,6 +4,9 @@
  *
  * API_BASE_URL se inyecta en tiempo de build (Amplify env var) o se usa
  * la URL de desarrollo local por defecto.
+ *
+ * Estrategia de precarga: la embed URL se solicita al cargar la página
+ * para eliminar la latencia del cold start de Lambda al hacer click.
  */
 const API_BASE_URL = window.ENV?.API_BASE_URL || 'http://localhost:3001';
 
@@ -14,17 +17,24 @@ const placeholder = document.getElementById('placeholder');
 
 function setStatus(msg) { statusEl.textContent = msg; }
 
+// Promesa que se inicia inmediatamente al cargar la página.
+// Resuelve con { embedUrl, dashboardId } o rechaza con un Error.
+const embedUrlPromise = fetch(`${API_BASE_URL}/embed-url`)
+  .then(res => res.json().then(data => {
+    if (!res.ok) throw new Error(data.error ? `${data.error}: ${data.detail}` : 'Error desconocido');
+    return data;
+  }));
+
 async function loadDashboard() {
   loadBtn.disabled = true;
-  setStatus('Solicitando URL embebida al backend...');
+  setStatus('Cargando dashboard...');
 
   try {
-    const res  = await fetch(`${API_BASE_URL}/embed-url`);
-    const data = await res.json();
+    // Si la precarga ya terminó, esto resuelve inmediatamente.
+    // Si aún está en vuelo, espera el resultado sin lanzar una segunda petición.
+    const data = await embedUrlPromise;
 
-    if (!res.ok) throw new Error(data.error ? `${data.error}: ${data.detail}` : 'Error desconocido');
-
-    setStatus(`URL generada para "${data.dashboardId}". Embebiendo...`);
+    setStatus(`Embebiendo dashboard "${data.dashboardId}"...`);
     if (placeholder) placeholder.remove();
 
     const { createEmbeddingContext } = window.QuickSightEmbedding;
