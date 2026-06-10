@@ -1,0 +1,27 @@
+# Dependencias
+node_modules/
+
+# CDK
+infra/cdk.out/
+*.d.ts
+
+# Build / empaquetado Lambda
+*.zip
+
+# Variables de entorno locales
+.env
+.env.local
+.env.*.local
+
+# macOS
+.DS_Store
+
+# VSCode
+.vscode/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Misc
+.npmrc

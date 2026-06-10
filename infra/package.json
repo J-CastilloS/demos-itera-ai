@@ -1,0 +1,23 @@
+{
+  "name": "sandbox-quicksuite-embedded-infra",
+  "version": "1.0.0",
+  "description": "CDK (Redshift Serverless) para Sandbox QuickSuite Embedded for Web Applications",
+  "bin": {
+    "infra": "bin/app.js"
+  },
+  "scripts": {
+    "synth": "cdk synth --quiet",
+    "deploy": "cdk synth --quiet && aws cloudformation deploy --template-file cdk.out/RedshiftStack.template.json --stack-name sandbox-quicksuite-embedded-redshift-stack --capabilities CAPABILITY_NAMED_IAM --region us-east-1 --tags created_by=JuanMa project=\"Sandbox QuickSuite Embedded for Web Applications\""
+  },
+  "author": "JuanMa",
+  "license": "MIT",
+  "devDependencies": {
+    "aws-cdk": "^2.1016.1"
+  },
+  "dependencies": {
+    "@aws-sdk/client-quicksight": "^3.1065.0",
+    "@aws-sdk/client-redshift-data": "^3.1065.0",
+    "aws-cdk-lib": "^2.258.1",
+    "constructs": "^10.3.0"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "sandbox-quicksuite-embedded-back",
+  "version": "1.0.0",
+  "description": "Lambda handler que genera la URL embebida de QuickSight (registered user) para Sandbox QuickSuite Embedded for Web Applications",
+  "type": "module",
+  "main": "handler.mjs",
+  "scripts": {
+    "start": "node local.mjs"
+  },
+  "author": "JuanMa",
+  "license": "MIT",
+  "dependencies": {
+    "@aws-sdk/client-quicksight": "^3.668.0",
+    "express": "^4.21.0"
+  }
+}

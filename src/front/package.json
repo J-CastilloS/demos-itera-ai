@@ -1,0 +1,13 @@
+{
+  "name": "sandbox-quicksuite-embedded-front",
+  "version": "1.0.0",
+  "description": "Frontend estatico para Sandbox QuickSuite Embedded for Web Applications. Se despliega en Amplify Hosting.",
+  "scripts": {
+    "serve": "npx serve public -l 3000"
+  },
+  "author": "JuanMa",
+  "license": "MIT",
+  "devDependencies": {
+    "serve": "^14.2.3"
+  }
+}

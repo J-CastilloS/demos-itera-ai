@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sandbox QuickSuite Embedded for Web Applications</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <h1>Sandbox QuickSuite Embedded for Web Applications</h1>
+    <p>Demo local de embedding de QuickSight (flujo registered user)</p>
+  </header>
+
+  <main class="app-main">
+    <section class="toolbar">
+      <button id="load-btn" type="button">Cargar dashboard</button>
+      <span id="status" class="status">Listo para cargar.</span>
+    </section>
+
+    <!-- Espacio reservado para el iframe del dashboard embebido -->
+    <section id="dashboard-container" class="dashboard-container">
+      <div id="placeholder" class="placeholder">
+        El dashboard embebido se mostrara aqui.
+      </div>
+    </section>
+  </main>
+
+  <!-- Configuracion de entorno (API_BASE_URL) -->
+  <script src="env.js"></script>
+  <!-- SDK oficial de embedding de QuickSight -->
+  <script src="https://unpkg.com/amazon-quicksight-embedding-sdk@2.7.0/dist/quicksight-embedding-js-sdk.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

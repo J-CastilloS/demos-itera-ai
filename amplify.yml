@@ -1,0 +1,18 @@
+version: 1
+frontend:
+  phases:
+    build:
+      commands:
+        # Inyecta la URL del backend desde la variable de entorno de Amplify.
+        # Si API_BASE_URL no está definida, env.js conserva su valor por defecto.
+        - |
+          if [ -n "$API_BASE_URL" ]; then
+            echo "window.ENV={API_BASE_URL:'$API_BASE_URL'};" > src/front/public/env.js
+          fi
+  artifacts:
+    # Amplify sirve este directorio como sitio estático
+    baseDirectory: src/front/public
+    files:
+      - '**/*'
+  cache:
+    paths: []
