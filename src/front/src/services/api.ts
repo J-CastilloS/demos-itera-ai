@@ -1,7 +1,11 @@
 import axios from 'axios'
 import { InvoiceDocument, InvoiceStatistics } from '../types'
+import { MOCK_INVOICES, MOCK_STATISTICS } from './mockData'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
+// If VITE_API_URL is set, use it directly (no /api prefix, the calls add it).
+// If not set, we're in local mode and will use mock data.
+const API_BASE_URL = import.meta.env.VITE_API_URL || ''
+const USE_MOCK = !import.meta.env.VITE_API_URL
 
 // Create axios instance with default config
 const apiClient = axios.create({
@@ -58,6 +62,7 @@ apiClient.interceptors.response.use(
 export class ApiService {
   // Invoice operations
   static async getInvoices(): Promise<InvoiceDocument[]> {
+    if (USE_MOCK) return Promise.resolve([...MOCK_INVOICES])
     try {
       const response = await apiClient.get('/api/invoices')
       
@@ -76,6 +81,11 @@ export class ApiService {
   }
 
   static async getInvoice(id: string): Promise<InvoiceDocument> {
+    if (USE_MOCK) {
+      const invoice = MOCK_INVOICES.find(inv => inv.id === id)
+      if (!invoice) throw new Error('Resource not found')
+      return Promise.resolve({ ...invoice })
+    }
     try {
       const response = await apiClient.get(`/api/invoices/${id}`)
       
@@ -149,6 +159,16 @@ export class ApiService {
   }
 
   static async uploadInvoice(file: File): Promise<InvoiceDocument> {
+    if (USE_MOCK) {
+      const newInvoice: InvoiceDocument = {
+        id: `inv-mock-${Date.now()}`,
+        filename: file.name,
+        uploadDate: new Date().toISOString(),
+        status: 'processing',
+      }
+      MOCK_INVOICES.unshift(newInvoice)
+      return Promise.resolve({ ...newInvoice })
+    }
     try {
       // Convert file to base64
       const fileData = await new Promise<string>((resolve, reject) => {
@@ -233,6 +253,11 @@ export class ApiService {
   }
 
   static async deleteInvoice(id: string): Promise<void> {
+    if (USE_MOCK) {
+      const idx = MOCK_INVOICES.findIndex(inv => inv.id === id)
+      if (idx !== -1) MOCK_INVOICES.splice(idx, 1)
+      return Promise.resolve()
+    }
     try {
       await apiClient.delete(`/api/invoices/${id}`)
     } catch (error) {
@@ -281,6 +306,7 @@ export class ApiService {
 
   // Statistics operations
   static async getStatistics(): Promise<InvoiceStatistics> {
+    if (USE_MOCK) return Promise.resolve({ ...MOCK_STATISTICS })
     try {
       const response = await apiClient.get('/api/statistics')
       
